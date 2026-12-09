@@ -56,7 +56,7 @@
   .tab.on { background: #ff8cc2; transform: scale(1.1); box-shadow: 0 3px 0 #e0559b; }
 
   #grid {
-    flex: 1; overflow-y: auto; display: grid; align-content: start;
+    flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; align-content: start; grid-auto-rows: max-content;
     grid-template-columns: repeat(auto-fill, minmax(clamp(74px, 13vmin, 110px), 1fr));
     gap: 12px; padding: 12px;
   }
@@ -141,6 +141,16 @@ const DRESSES = [
   { shape: 'tutu',  c: '#59d6a4', a: '#d7fbe9' },
   { shape: 'gown',  c: '#ffffff', a: '#ffb3d6' },
   { shape: 'party', c: '#ff6b6b', a: '#ffe0e0' },
+  { shape: 'mermaid', c: '#2ec4b6', a: '#bff5ef' },
+  { shape: 'tutu', c: '#ff6b6b', a: '#ffffff', rainbow: true },
+  { shape: 'party', c: '#ffffff', a: '#ff8fb8', pat: 'hearts' },
+  { shape: 'gown',  c: '#3b3f9e', a: '#ffd33d', pat: 'stars' },
+  { shape: 'mermaid', c: '#a66cff', a: '#f0c6ff' },
+  { shape: 'gown',  c: '#ffcf33', a: '#fff3b8' },
+  { shape: 'tutu',  c: '#ff9a3c', a: '#ffe3c4', pat: 'stars' },
+  { shape: 'party', c: '#59d6a4', a: '#ffffff', pat: 'hearts' },
+  { shape: 'mermaid', c: '#ff5fa8', a: '#ffd1e8', pat: 'stars' },
+  { shape: 'gown',  c: '#d9c2ff', a: '#ffffff', pat: 'hearts' },
 ];
 
 const SHOES = [
@@ -150,6 +160,14 @@ const SHOES = [
   { c: '#ffd23f', boot: false },
   { c: '#5ec8f2', boot: true },
   { c: '#ff8fb8', boot: true },
+  { c: '#ffffff', kind: 'sneaker', a: '#ff5fa8' },
+  { c: '#ffb3d6', kind: 'ballet' },
+  { c: '#ffd33d', glitter: true },
+  { c: '#ffffff', boot: true, rainbow: true },
+  { c: '#59d6a4', kind: 'sneaker', a: '#ffffff' },
+  { c: '#d9dcff', glitter: true },
+  { c: '#a66cff', kind: 'ballet' },
+  { c: '#ff3c96', boot: true, glitter: true },
 ];
 
 const ACCS = [
@@ -171,6 +189,18 @@ const BGS = [
     deco: [['🎈', 8, 10, 12], ['🎈', 78, 18, 10], ['🎉', 72, 44, 9], ['🪩', 40, 2, 10]] },
   { icon: '⛄', g: 'linear-gradient(#cfe9ff 0%, #f4fbff 62%, #ffffff 62%, #eaf5ff 100%)',
     deco: [['🏔️', 2, 30, 22], ['⛄', 76, 54, 14], ['❄️', 60, 8, 7], ['❄️', 20, 6, 6], ['❄️', 86, 26, 6]] },
+  { icon: '🐠', g: 'linear-gradient(#5fd3f3 0%, #1e88c7 62%, #f3d9a4 62%, #e8c789 100%)',
+    deco: [['🐠', 10, 14, 10], ['🐙', 74, 50, 12], ['🫧', 30, 8, 7], ['🫧', 82, 20, 6], ['🪸', 4, 56, 14], ['🐚', 60, 80, 7]] },
+  { icon: '🚀', g: 'linear-gradient(#0b0a2e 0%, #2d1b69 62%, #9aa0b8 62%, #7c8299 100%)',
+    deco: [['🪐', 70, 6, 16], ['🚀', 6, 16, 14], ['⭐', 40, 4, 6], ['🌍', 10, 50, 10], ['✨', 84, 40, 7]] },
+  { icon: '🍭', g: 'linear-gradient(#ffd1f0 0%, #fff0fa 62%, #c9f0ff 62%, #a8e4ff 100%)',
+    deco: [['🍭', 6, 34, 18], ['🧁', 76, 56, 12], ['🍬', 70, 10, 9], ['🍩', 16, 8, 9], ['🍦', 84, 30, 10]] },
+  { icon: '🦄', g: 'linear-gradient(#ff9a9a 0%, #ffd36e 15%, #fff59a 28%, #9ef0a4 42%, #9ad7ff 55%, #e0b8ff 62%, #fff 62%, #f3ecff 100%)',
+    deco: [['🦄', 4, 46, 18], ['☁️', 66, 10, 12], ['☁️', 10, 6, 9], ['💖', 80, 40, 8]] },
+  { icon: '🦜', g: 'linear-gradient(#a8f0c6 0%, #e6ffef 62%, #4caf50 62%, #2e7d32 100%)',
+    deco: [['🌴', 0, 22, 24], ['🦜', 74, 12, 11], ['🌺', 80, 62, 9], ['🌿', 14, 70, 10], ['🦋', 56, 30, 7]] },
+  { icon: '🍄', g: 'linear-gradient(#cdb8ff 0%, #efe6ff 62%, #86c88a 62%, #5fa865 100%)',
+    deco: [['🍄', 6, 54, 14], ['🌲', 2, 18, 22], ['🌲', 80, 22, 18], ['✨', 40, 10, 7], ['🍄', 82, 70, 9], ['🦋', 62, 40, 7]] },
 ];
 
 // ---------- State (kept between visits) ----------
@@ -198,6 +228,12 @@ function star(cx, cy, r) {
   return p + 'Z';
 }
 const dots = (pts, col = '#fff') => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${col}" opacity=".85"/>`).join('');
+// Little pattern on a skirt: sparkly dots, hearts or stars
+function pattern(pts, d, col) {
+  if (d.pat === 'hearts') return pts.map(([x, y]) => `<path d="${heart(x, y, 5)}" fill="${d.a}" opacity=".95"/>`).join('');
+  if (d.pat === 'stars') return pts.map(([x, y]) => `<path d="${star(x, y, 7)}" fill="${d.a}" opacity=".95"/>`).join('');
+  return dots(pts, col);
+}
 
 // ---------- Doll parts ----------
 const CAP = 'M100,108 Q96,46 150,46 Q204,46 200,108 Z';
@@ -241,18 +277,28 @@ function skirt(d) {
     return `<path d="${top} L242,456 Q150,482 58,456 Z" fill="${c}" stroke="${s}" stroke-width="2"/>` +
       `<path d="M150,264 L150,472 M138,262 Q120,360 100,464 M162,262 Q180,360 200,464" stroke="${s}" stroke-width="2.5" fill="none" opacity=".35"/>` +
       `<path d="M60,454 Q150,480 240,454" stroke="${d.a}" stroke-width="9" fill="none" stroke-linecap="round"/>` +
-      dots([[120, 300], [176, 320], [96, 400], [150, 380], [206, 410], [130, 440], [180, 448], [160, 296]], d.c === '#ffffff' ? '#ffb3d6' : '#fff');
+      pattern([[120, 300], [176, 320], [96, 400], [150, 380], [206, 410], [130, 440], [180, 448], [160, 296]], d, d.c === '#ffffff' ? '#ffb3d6' : '#fff');
   if (d.shape === 'party')
     return `<path d="${top} L214,350 Q150,368 86,350 Z" fill="${c}" stroke="${s}" stroke-width="2"/>` +
       `<path d="M88,348 Q150,366 212,348" stroke="${d.a}" stroke-width="7" fill="none" stroke-linecap="round"/>` +
-      dots([[130, 290], [168, 300], [110, 330], [150, 330], [190, 332]]);
+      pattern([[130, 290], [168, 300], [110, 330], [150, 330], [190, 332]], d);
+  if (d.shape === 'mermaid')
+    return `<path d="${top} Q188,330 170,404 Q206,440 234,464 Q150,486 66,464 Q94,440 130,404 Q112,330 127,252 Z" fill="${c}" stroke="${s}" stroke-width="2"/>` +
+      `<path d="M132,404 Q150,414 168,404" stroke="${d.a}" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+      `<path d="M140,416 Q120,440 96,460 M160,416 Q180,440 204,460 M150,418 L150,476" stroke="${s}" stroke-width="2.5" fill="none" opacity=".35"/>` +
+      `<path d="M68,462 Q150,486 232,462" stroke="${d.a}" stroke-width="8" fill="none" stroke-linecap="round"/>` +
+      pattern([[140, 290], [160, 320], [142, 352], [158, 382], [110, 450], [190, 450], [150, 444]], d);
   const layer = (Y, W, col) => {
     let p = `${top} L${150 + W},${Y}`;
     const n = 7, step = 2 * W / n;
     for (let i = 0; i < n; i++) { const x1 = 150 + W - step * i, x2 = x1 - step; p += ` Q${(x1 + x2) / 2},${Y + 18} ${x2},${Y}`; }
     return `<path d="${p} Z" fill="${col}" stroke="${shade(col, -.15)}" stroke-width="2"/>`;
   };
-  return layer(332, 80, c) + layer(314, 68, shade(c, .35)) + layer(296, 54, c) + dots([[130, 280], [170, 284], [150, 300]]);
+  if (d.rainbow)
+    return layer(344, 88, '#a66cff') + layer(330, 78, '#5ec8f2') + layer(316, 68, '#59d6a4') +
+      layer(302, 58, '#ffd23f') + layer(288, 48, '#ff6b6b') + dots([[134, 274], [166, 276]]);
+  return layer(332, 80, c) + layer(314, 68, shade(c, .35)) + layer(296, 54, c) +
+    pattern([[130, 280], [170, 284], [150, 300]], d);
 }
 function bodice(d) {
   const c = d.c, s = shade(c, -.2);
@@ -269,11 +315,32 @@ function shoes(sh) {
   const s = shade(sh.c, -.25);
   return [136, 164].map(x => {
     const out = x < 150 ? -5 : 5;
+    const fx = x + out;
     let o = '';
-    if (sh.boot) o += `<rect x="${x - 12}" y="420" width="24" height="56" rx="9" fill="${sh.c}" stroke="${s}" stroke-width="2"/>`;
-    o += `<rect x="${x + out - 3}" y="476" width="6" height="10" rx="2" fill="${s}"/>`;
-    o += `<ellipse cx="${x + out}" cy="474" rx="15" ry="8" fill="${sh.c}" stroke="${s}" stroke-width="2"/>`;
-    o += `<path d="${heart(x + out, 470, 3.5)}" fill="${sh.c === '#ffffff' ? '#ff8fb8' : '#fff'}"/>`;
+    if (sh.kind === 'sneaker') {
+      o += `<ellipse cx="${fx}" cy="471" rx="16" ry="10" fill="${sh.c}" stroke="${s}" stroke-width="2"/>`;
+      o += `<rect x="${fx - 17}" y="475" width="34" height="7" rx="3.5" fill="#fff" stroke="${s}" stroke-width="1.5"/>`;
+      o += `<path d="M${fx - 6},465 h12 M${fx - 6},469 h12" stroke="${sh.a}" stroke-width="2.5" stroke-linecap="round"/>`;
+      return o;
+    }
+    if (sh.kind === 'ballet') {
+      o += `<path d="M${x - 9},472 L${x + 8},436 M${x + 9},472 L${x - 8},436" stroke="${sh.c}" stroke-width="3" stroke-linecap="round"/>`;
+      o += `<ellipse cx="${fx}" cy="475" rx="15" ry="7" fill="${sh.c}" stroke="${s}" stroke-width="2"/>`;
+      o += `<circle cx="${fx}" cy="471" r="3" fill="${s}"/>`;
+      return o;
+    }
+    if (sh.boot) {
+      o += `<rect x="${x - 12}" y="420" width="24" height="56" rx="9" fill="${sh.c}" stroke="${s}" stroke-width="2"/>`;
+      if (sh.rainbow)
+        o += ['#ff6b6b', '#ffd23f', '#59d6a4', '#5ec8f2', '#a66cff']
+          .map((col, k) => `<rect x="${x - 11}" y="${428 + k * 9}" width="22" height="9" fill="${col}"/>`).join('');
+    }
+    o += `<rect x="${fx - 3}" y="476" width="6" height="10" rx="2" fill="${s}"/>`;
+    o += `<ellipse cx="${fx}" cy="474" rx="15" ry="8" fill="${sh.rainbow ? '#ff6b6b' : sh.c}" stroke="${s}" stroke-width="2"/>`;
+    o += `<path d="${heart(fx, 470, 3.5)}" fill="${sh.c === '#ffffff' && !sh.rainbow ? '#ff8fb8' : '#fff'}"/>`;
+    if (sh.glitter)
+      o += [[fx - 8, 474], [fx + 7, 476], [x - 5, 440], [x + 4, 456]].slice(0, sh.boot ? 4 : 2)
+        .map(([gx, gy]) => `<path d="${star(gx, gy, 3.5)}" fill="#fff"/>`).join('');
     return o;
   }).join('');
 }
