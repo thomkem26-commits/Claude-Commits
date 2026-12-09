@@ -1,0 +1,30 @@
+# Secrets and local environment settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+vendor/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Build output
+dist/
+build/
+out/
+*.log
+
+# Editor and IDE files
+.vscode/
+.idea/
+*.swp
+*~
+
+# Operating system clutter
+.DS_Store
+Thumbs.db
