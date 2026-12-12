@@ -43,6 +43,9 @@
   #dollWrap.twirl #doll { animation: twirl 1.1s ease-in-out; }
 
   .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+  .pet { cursor: pointer; transform-box: fill-box; transform-origin: 50% 100%; }
+  .pet.hop { animation: hop .5s ease-out; }
+  .pet .tail { transform-box: fill-box; transform-origin: 0% 100%; animation: wag 1.2s ease-in-out infinite; }
 
   #panel {
     width: min(440px, 46vw); background: #fff; display: flex; flex-direction: column;
@@ -95,6 +98,8 @@
     0% { transform: translate(-50%, -50%) scale(.3); opacity: 1; }
     100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(var(--r)); opacity: 0; }
   }
+  @keyframes hop { 40% { transform: translateY(-16px) scale(1.06); } 100% { transform: translateY(0); } }
+  @keyframes wag { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
   @keyframes fall {
     0% { transform: translateY(0) rotate(0); }
     100% { transform: translateY(125vh) rotate(var(--r)); }
@@ -204,7 +209,20 @@ const BGS = [
 ];
 
 // ---------- State (kept between visits) ----------
-const DEFAULT = { skin: 1, hair: 0, dress: 0, shoes: 0, acc: ['crown'], bg: 0 };
+// Pet friends. The first one is "no pet".
+const PETS = [
+  { kind: 'none' },
+  { kind: 'kitten', c: '#ffffff', d: '#f2dce8' },
+  { kind: 'kitten', c: '#ffa94d', d: '#e8832a' },
+  { kind: 'puppy',  c: '#c58b5a', d: '#8a5a34' },
+  { kind: 'puppy',  c: '#ffffff', d: '#b07a4f', spot: true },
+  { kind: 'bunny',  c: '#ffffff', d: '#ffc2dd' },
+  { kind: 'bunny',  c: '#b9b4c9', d: '#ffc2dd' },
+  { kind: 'unicorn', c: '#ffffff', d: '#ffd1e8' },
+  { kind: 'kitten', c: '#555060', d: '#ff9fc9' },
+];
+
+const DEFAULT = { skin: 1, hair: 0, dress: 0, shoes: 0, acc: ['crown'], bg: 0, pet: 0 };
 let state;
 try { state = { ...DEFAULT, ...JSON.parse(localStorage.getItem('sparkle-style') || '{}') }; }
 catch { state = { ...DEFAULT }; }
@@ -405,13 +423,77 @@ function drawDoll(s) {
   o += head(skin);
   o += hairFront(h);
   for (const id of ['flower', 'bow', 'crown', 'glasses']) if (acc.has(id)) o += ACC_DRAW[id]();
+  o += drawPet(s.pet || 0);
   return o;
+}
+
+// ---------- Pet friend (sits at the doll's feet, on the right) ----------
+function petEyes(y) {
+  return `<circle cx="255" cy="${y}" r="3.6" fill="#2a1840"/><circle cx="269" cy="${y}" r="3.6" fill="#2a1840"/>` +
+    `<circle cx="256.3" cy="${y - 1.3}" r="1.3" fill="#fff"/><circle cx="270.3" cy="${y - 1.3}" r="1.3" fill="#fff"/>` +
+    `<circle cx="249" cy="${y + 6}" r="3.5" fill="#ff7fae" opacity=".5"/><circle cx="275" cy="${y + 6}" r="3.5" fill="#ff7fae" opacity=".5"/>`;
+}
+function drawPet(i) {
+  const pt = PETS[i];
+  if (!pt || pt.kind === 'none') return '';
+  const c = pt.c, d = pt.d, s = shade(c, -.25);
+  const st = `fill="${c}" stroke="${s}" stroke-width="2"`;
+  const paws = `<ellipse cx="253" cy="487" rx="7" ry="4.5" ${st}/><ellipse cx="271" cy="487" rx="7" ry="4.5" ${st}/>`;
+  let o = '';
+  if (pt.kind === 'kitten') {
+    o += `<path class="tail" d="M280,482 Q302,462 292,436" stroke="${c}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+    o += `<ellipse cx="262" cy="469" rx="22" ry="20" ${st}/>` + paws;
+    o += `<path d="M246,428 L248,406 L261,420 Z M278,428 L276,406 L263,420 Z" ${st} stroke-linejoin="round"/>`;
+    o += `<path d="M249,424 L250,412 L257,420 Z M275,424 L274,412 L267,420 Z" fill="${d}"/>`;
+    o += `<circle cx="262" cy="436" r="18" ${st}/>` + petEyes(434);
+    o += `<path d="M259,440 L265,440 L262,443 Z" fill="#ff7fae"/>`;
+    o += `<path d="M258,445 Q262,448 262,444 Q262,448 266,445" stroke="#2a1840" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+    o += `<path d="M244,440 L234,437 M244,444 L234,446 M280,440 L290,437 M280,444 L290,446" stroke="${s}" stroke-width="1.3" stroke-linecap="round"/>`;
+  }
+  if (pt.kind === 'puppy') {
+    o += `<path class="tail" d="M282,474 Q298,462 296,448" stroke="${pt.spot ? d : c}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+    o += `<ellipse cx="262" cy="469" rx="22" ry="20" ${st}/>` + paws;
+    o += `<circle cx="262" cy="436" r="19" ${st}/>`;
+    if (pt.spot) o += `<ellipse cx="270" cy="432" rx="8" ry="7" fill="${d}"/>`;
+    o += `<ellipse cx="243" cy="438" rx="7" ry="15" fill="${d}" stroke="${shade(d, -.2)}" stroke-width="2" transform="rotate(14 243 438)"/>`;
+    o += `<ellipse cx="281" cy="438" rx="7" ry="15" fill="${d}" stroke="${shade(d, -.2)}" stroke-width="2" transform="rotate(-14 281 438)"/>`;
+    o += petEyes(432);
+    o += `<ellipse cx="262" cy="444" rx="10" ry="7" fill="${shade(c, .4)}"/><ellipse cx="262" cy="441" rx="4" ry="3" fill="#2a1840"/>`;
+    o += `<path d="M259,447 Q262,454 265,447 Z" fill="#ff7fae"/>`;
+  }
+  if (pt.kind === 'bunny') {
+    o += `<circle cx="283" cy="478" r="8" fill="#fff" stroke="${s}" stroke-width="1.5"/>`;
+    o += `<ellipse cx="262" cy="470" rx="21" ry="19" ${st}/>` + paws;
+    o += `<ellipse cx="254" cy="408" rx="6.5" ry="19" ${st}/><ellipse cx="270" cy="408" rx="6.5" ry="19" ${st}/>`;
+    o += `<ellipse cx="254" cy="410" rx="3" ry="13" fill="${d}"/><ellipse cx="270" cy="410" rx="3" ry="13" fill="${d}"/>`;
+    o += `<circle cx="262" cy="438" r="17" ${st}/>` + petEyes(436);
+    o += `<ellipse cx="262" cy="442" rx="3" ry="2.2" fill="#ff7fae"/>`;
+    o += `<rect x="259.5" y="445" width="5" height="5" rx="1" fill="#fff" stroke="${s}" stroke-width="1"/>`;
+  }
+  if (pt.kind === 'unicorn') {
+    const rb = ['#ff6b6b', '#ffd23f', '#59d6a4', '#5ec8f2', '#a66cff'];
+    o += rb.map((col, k) => `<path class="tail" d="M240,${462 + k * 3} Q${226 - k},${474 + k * 2} ${232 + k * 2},${490}" stroke="${col}" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('');
+    o += `<rect x="246" y="472" width="8" height="18" rx="4" ${st}/><rect x="270" y="472" width="8" height="18" rx="4" ${st}/>`;
+    o += `<ellipse cx="262" cy="468" rx="24" ry="16" ${st}/>`;
+    o += `<path d="M262,420 L268,396 L273,421 Z" fill="#ffd33d" stroke="#d99a00" stroke-width="1.5" stroke-linejoin="round"/>`;
+    o += `<path d="M256,424 L254,410 L263,420 Z" ${st}/>`;
+    o += rb.map((col, k) => `<circle cx="${250 - (k % 2) * 3}" cy="${424 + k * 8}" r="6" fill="${col}"/>`).join('');
+    o += `<circle cx="264" cy="436" r="17" ${st}/>`;
+    o += `<ellipse cx="270" cy="446" rx="11" ry="8" fill="${d}" stroke="${s}" stroke-width="1.5"/>`;
+    o += `<circle cx="266" cy="445" r="1.3" fill="#c2185b"/><circle cx="274" cy="445" r="1.3" fill="#c2185b"/>`;
+    o += `<circle cx="261" cy="433" r="3.6" fill="#2a1840"/><circle cx="262.3" cy="431.7" r="1.3" fill="#fff"/>`;
+    o += `<path d="M256,429 l-3,-3" stroke="#2a1840" stroke-width="1.6" stroke-linecap="round"/>`;
+  }
+  if (pt.kind !== 'unicorn')
+    o += `<path d="M247,452 Q262,460 277,452" stroke="#ff3c96" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+      `<circle cx="262" cy="458" r="3.5" fill="#ffd33d" stroke="#d99a00" stroke-width="1"/>`;
+  return `<g class="pet" role="button" aria-label="Pet friend">${o}</g>`;
 }
 
 // ---------- Screen ----------
 const $ = id => document.getElementById(id);
 const stage = $('stage'), dollSvg = $('doll'), dollWrap = $('dollWrap'), grid = $('grid');
-const thumb = (s, vb) => `<svg viewBox="${vb}">${drawDoll(s)}</svg>`;
+const thumb = (s, vb) => `<svg viewBox="${vb}">${drawDoll({ ...s, pet: 0 })}</svg>`;
 
 const TABS = [
   { icon: '👗', n: () => DRESSES.length, on: i => state.dress === i, pick: i => state.dress = i,
@@ -423,6 +505,8 @@ const TABS = [
   { icon: '👑', n: () => ACCS.length, on: i => state.acc.includes(ACCS[i].id),
     pick: i => { const id = ACCS[i].id; state.acc = state.acc.includes(id) ? state.acc.filter(x => x !== id) : [...state.acc, id]; },
     show: i => ACCS[i].icon },
+  { icon: '🐾', n: () => PETS.length, on: i => (state.pet || 0) === i, pick: i => { state.pet = i; setTimeout(petHop, 30); },
+    show: i => i === 0 ? '🚫' : `<svg viewBox="218 390 88 104">${drawPet(i)}</svg>` },
   { icon: '🌈', n: () => BGS.length, on: i => state.bg === i, pick: i => state.bg = i,
     show: i => BGS[i].icon, style: i => `background:${BGS[i].g}` },
   { icon: '🙂', n: () => SKINS.length, on: i => state.skin === i, pick: i => state.skin = i,
@@ -519,6 +603,7 @@ const CLIPS = {};
 try {
   CLIPS.tab = makeClip([[700, 0, .14, .3]], .18);
   CLIPS.pick = makeClip([[1047, 0, .3, .28], [1319, .05, .3, .28], [1568, .1, .3, .28], [2093, .15, .35, .22]], .6);
+  CLIPS.pet = makeClip([[880, 0, .1, .28], [1175, .08, .12, .28], [1568, .16, .22, .28]], .45);
   CLIPS.show = makeClip([523, 659, 784, 1047, 784, 1047, 1319, 1568]
     .map((f, i) => [f, i * .12, i === 7 ? .9 : .24, .32]), 1.9);
 } catch {}
@@ -536,12 +621,32 @@ $('surprise').onclick = () => {
   state.shoes = pickRandom(SHOES.length);
   state.bg = pickRandom(BGS.length);
   state.acc = ACCS.filter(() => Math.random() < .35).map(a => a.id);
+  state.pet = pickRandom(PETS.length);
   changed(); sparkle(20);
 };
 $('show').onclick = () => {
   dollWrap.classList.remove('twirl'); void dollWrap.offsetWidth; dollWrap.classList.add('twirl');
   confetti(); sparkle(20); sfx('show');
 };
+// Tap the pet: it hops, hearts float up and it makes a happy sound
+function petHop() {
+  const pet = dollSvg.querySelector('.pet');
+  if (!pet) return;
+  pet.classList.remove('hop'); void pet.getBoundingClientRect(); pet.classList.add('hop');
+  const r = pet.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  for (let i = 0; i < 6; i++) {
+    const el = document.createElement('div');
+    el.className = 'fx burst';
+    el.textContent = ['💖', '💕', '✨'][i % 3];
+    const a = -Math.PI / 2 + (Math.random() - .5) * 1.6, dist = 50 + Math.random() * 50;
+    el.style.cssText = `left:${r.left - sr.left + r.width / 2}px;top:${r.top - sr.top + r.height * .3}px;` +
+      `font-size:${18 + Math.random() * 12}px;--dx:${Math.cos(a) * dist}px;--dy:${Math.sin(a) * dist}px;--r:0deg`;
+    stage.append(el);
+    setTimeout(() => el.remove(), 950);
+  }
+}
+dollSvg.addEventListener('click', e => { if (e.target.closest('.pet')) { petHop(); sfx('pet'); } });
+
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; };
 
 renderDoll(); renderStage(); renderTabs(); renderGrid();
