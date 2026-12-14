@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff5fa8">
 <meta name="apple-mobile-web-app-title" content="Sparkle Style">
-<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a four-in-a-row (Connect 4 style) game against the doll you dressed. Bright pink and purple, little reading needed.">
+<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a menu of games: four-in-a-row (Connect 4 style) against the doll you dressed, or a memory card matching game with original princess characters. Bright pink and purple, little reading needed.">
 <style>
 /* VOICE: playful, sparkly, made for a 5-year-old — no reading needed
    IDEA: a toy dress-up studio / doll wardrobe
@@ -151,9 +151,9 @@
   .score .mini .piece { font-size: .6em; }
   .c4main { flex: 1; min-height: 0; display: flex; align-items: center; gap: 2vw; padding: 1vh 2vw 2vh; }
   .opp { width: 30%; height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #oppDoll { width: 100%; max-height: 70%; filter: drop-shadow(0 6px 6px #0003); }
-  .opp.think #oppDoll { animation: think 1s ease-in-out infinite; }
-  .opp.happy #oppDoll { animation: jump .55s ease-in-out 3; }
+  .oppSvg { width: 100%; max-height: 70%; filter: drop-shadow(0 6px 6px #0003); }
+  .opp.think .oppSvg { animation: think 1s ease-in-out infinite; }
+  .opp.happy .oppSvg { animation: jump .55s ease-in-out 3; }
   .bubble {
     position: relative; background: #fff; color: #c2185b; font-weight: bold; text-align: center;
     font-size: clamp(18px, 3.3vmin, 28px); line-height: 1.2; padding: 12px 16px; border-radius: 22px;
@@ -180,6 +180,51 @@
   .p2::after { content: '\2605'; }
   .piece.drop { animation: drop .5s ease-in; }
   .cell.win .piece { animation: glow .7s ease-in-out infinite alternate; z-index: 1; }
+  /* Game menu */
+  #picker { position: fixed; inset: 0; z-index: 16; display: grid; place-items: center; padding: 20px; background: #ffd6eacc; }
+  #picker[hidden] { display: none; }
+  .pickCard { position: relative; width: min(620px, 100%); background: #fff; border-radius: 32px; padding: 26px 20px 22px;
+    text-align: center; box-shadow: 0 10px 0 #ff8cc2, 0 18px 40px #c2185b33; }
+  .pickCard h2 { margin: 0 0 18px; font-size: clamp(24px, 5vw, 34px); color: #c2185b; }
+  .pickRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .pickBtn { font: inherit; border: none; border-radius: 26px; padding: 16px 10px 14px; cursor: pointer; color: #fff;
+    font-size: clamp(18px, 3.6vw, 24px); font-weight: bold; box-shadow: 0 6px 0 #0002; display: grid; gap: 10px; justify-items: center; }
+  .pickBtn:active { transform: translateY(3px); box-shadow: 0 3px 0 #0002; }
+  #pickC4 { background: linear-gradient(135deg, #c27bff, #9447ea); }
+  #pickMem { background: linear-gradient(135deg, #ff9fcb, #ff5fa8); }
+  .pickPic { width: min(130px, 80%); aspect-ratio: 1; display: grid; gap: 6%; }
+  .pickPic.c4pic { grid-template-columns: repeat(3, 1fr); background: #5b2aa0; border-radius: 18%; padding: 10%; }
+  .pickPic.c4pic span { position: relative; border-radius: 50%; background: #3e1a78; }
+  .pickPic.c4pic .piece { font-size: clamp(12px, 3vw, 18px); }
+  .pickPic.mempic { grid-template-columns: repeat(2, 1fr); align-items: center; }
+  .pickPic.mempic span { aspect-ratio: 3 / 4; border-radius: 14%; border: 3px solid #fff; overflow: hidden; display: grid; place-items: center; font-size: 26px; }
+  .pickPic.mempic svg { width: 100%; height: 100%; }
+  .closeX { position: absolute; top: 10px; right: 10px; width: 48px; height: 48px; border: none; border-radius: 50%;
+    background: #ffe3f1; font-size: 24px; cursor: pointer; color: #c2185b; }
+
+  /* Memory cards */
+  #mem { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; overflow: hidden; transition: background .6s; }
+  #mem[hidden] { display: none; }
+  .found { flex: 1; text-align: center; font-size: clamp(20px, 4vmin, 32px); letter-spacing: 2px; overflow: hidden; white-space: nowrap; }
+  .mgrid {
+    display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 1.8cqmin;
+    width: min(100cqw, calc(100cqh * var(--cols) * 3 / (var(--rows) * 4) * .94));
+  }
+  .mcard { aspect-ratio: 3 / 4; perspective: 800px; border: none; background: none; padding: 0; cursor: pointer; min-width: 0; }
+  .mcard .inner { position: relative; width: 100%; height: 100%; transition: transform .45s; transform-style: preserve-3d; }
+  .mcard.up .inner { transform: rotateY(180deg); }
+  .mcard .face { position: absolute; inset: 0; border-radius: 14% / 10%; overflow: hidden;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 5px 0 #0002; }
+  .mcard .back {
+    display: grid; place-items: center; font-size: calc(100cqmin / var(--rows) * .3); border: 4px solid #fff;
+    background: radial-gradient(circle, #ffffff55 0 22%, transparent 23%), linear-gradient(135deg, #ff7fbf, #b45cff);
+  }
+  .mcard .front { transform: rotateY(180deg); border: 4px solid #fff; }
+  .mcard .front svg { width: 100%; height: 100%; display: block; }
+  .mcard.done .front { box-shadow: 0 0 0 4px #ffd33d, 0 0 18px 4px #ffe680; }
+  .mcard.done { animation: pop .5s ease-out; }
+  @keyframes pop { 50% { transform: scale(1.1); } }
+
   @media (max-width: 520px) {
     .c4top { gap: 6px; padding: 8px; }
     .c4btn { width: 44px; height: 44px; font-size: 22px; border-radius: 14px; }
@@ -196,7 +241,7 @@
   @media (orientation: portrait) {
     .c4main { flex-direction: column; }
     .opp { width: 100%; height: 28%; flex: none; flex-direction: row; gap: 12px; }
-    #oppDoll { width: auto; height: 100%; max-height: 100%; }
+    .oppSvg { width: auto; height: 100%; max-height: 100%; }
     .bubble { margin: 0; flex: 1; }
     .bubble::after { left: auto; right: -10px; top: 50%; bottom: auto; margin: -10px 0 0;
       border: 10px solid transparent; border-left-color: #fff; border-right: 0; }
@@ -243,9 +288,37 @@
   <div class="c4main">
     <div class="opp" id="opp">
       <div class="bubble" id="bubble" aria-live="polite"></div>
-      <svg id="oppDoll" viewBox="40 0 220 340" aria-label="Your doll"></svg>
+      <svg id="oppDoll" class="oppSvg" viewBox="40 0 220 340" aria-label="Your doll"></svg>
     </div>
     <div class="boardWrap"><div class="board" id="board"></div></div>
+  </div>
+</div>
+<div id="picker" hidden>
+  <div class="pickCard">
+    <button class="closeX" id="pickClose" aria-label="Close">✖</button>
+    <h2>Which game? 🎮</h2>
+    <div class="pickRow">
+      <button class="pickBtn" id="pickC4"><span class="pickPic c4pic" id="c4pic"></span>Four in a row</button>
+      <button class="pickBtn" id="pickMem"><span class="pickPic mempic" id="mempic"></span>Memory cards</button>
+    </div>
+  </div>
+</div>
+<div id="mem" hidden>
+  <div class="c4top">
+    <button class="c4btn" id="memHome" aria-label="Back to dressing up">🏠</button>
+    <div class="found" id="memFound" aria-label="Pairs found"></div>
+    <div class="levels">
+      <button class="c4btn mlvl" data-l="0" aria-label="Easy, 6 pairs">🐣</button>
+      <button class="c4btn mlvl" data-l="1" aria-label="Harder, 8 pairs">🦄</button>
+    </div>
+    <button class="c4btn" id="memNew" aria-label="New game">🔄</button>
+  </div>
+  <div class="c4main">
+    <div class="opp" id="memOpp">
+      <div class="bubble" id="memBubble" aria-live="polite"></div>
+      <svg id="memDoll" class="oppSvg" viewBox="40 0 220 340" aria-label="Your doll"></svg>
+    </div>
+    <div class="boardWrap"><div class="mgrid" id="mgrid"></div></div>
   </div>
 </div>
 <div id="welcome">
@@ -1012,7 +1085,8 @@ function newGame() {
     setTimeout(() => { if (game === c4.game) dollTurn(); }, 1600);
   }
 }
-$('play').onclick = () => {
+function openC4() {
+  $('picker').hidden = true;
   $('oppDoll').innerHTML = drawDoll({ ...state, pet: 0 });
   $('c4').style.background = BGS[state.bg].g;
   $('c4').hidden = false;
@@ -1029,7 +1103,115 @@ document.querySelectorAll('.lvl').forEach(b => b.onclick = () => {
   dollSays(c4.level ? 'Ooh, I will try really hard now! 🦄' : "Let's play nice and easy! 🐣", true);
 });
 
+// ---------- Game menu ----------
+$('play').onclick = () => { sfx('tab'); $('picker').hidden = false; };
+$('pickClose').onclick = () => { $('picker').hidden = true; };
+$('picker').onclick = e => { if (e.target.id === 'picker') $('picker').hidden = true; };
+$('pickC4').onclick = openC4;
+$('pickMem').onclick = openMem;
+$('c4pic').innerHTML = [1, 0, 2, 2, 1, 0, 1, 2, 1].map(p => `<span>${p ? `<span class="piece p${p}"></span>` : ''}</span>`).join('');
+
+// ---------- Memory cards: find the matching princesses ----------
+// Each princess is an original character built from the game's own wardrobe.
+const PRINCESSES = [
+  { skin: 1, hair: 0, dress: 0,  acc: ['crown'],  card: '#ffd6ea' },
+  { skin: 4, hair: 2, dress: 1,  acc: ['flower'], card: '#e9dcff' },
+  { skin: 2, hair: 5, dress: 3,  acc: ['crown'],  card: '#d6f1ff' },
+  { skin: 0, hair: 4, dress: 4,  acc: ['bow'],    card: '#fff3c4' },
+  { skin: 5, hair: 3, dress: 5,  acc: ['crown'],  card: '#d7fbe9' },
+  { skin: 3, hair: 7, dress: 11, acc: ['flower'], card: '#dfe2ff' },
+  { skin: 1, hair: 1, dress: 8,  acc: ['crown'],  card: '#c9f5ef' },
+  { skin: 2, hair: 6, dress: 7,  acc: ['bow'],    card: '#ffe0e0' },
+];
+const princessSvg = i => {
+  const pr = PRINCESSES[i];
+  return `<svg viewBox="70 10 160 213" aria-hidden="true">${drawDoll({ ...state, ...pr, shoes: 0, pet: 0 })}</svg>`;
+};
+const mem = { level: 0, cards: [], open: [], lock: false, found: 0, pairs: 6, game: 0 };
+try { if (localStorage.getItem('sparkle-mem-level') === '1') mem.level = 1; } catch {}
+
+function memSays(text, speak) { $('memBubble').textContent = text; if (speak) say(text); }
+function memShowFound() {
+  $('memFound').textContent = '💖'.repeat(mem.found) + '🤍'.repeat(mem.pairs - mem.found);
+}
+function memShowLevels() { document.querySelectorAll('.mlvl').forEach(b => b.classList.toggle('on', +b.dataset.l === mem.level)); }
+function memCheer() { const o = $('memOpp'); o.classList.remove('happy'); void o.offsetWidth; o.classList.add('happy'); }
+
+function memNewGame() {
+  mem.game++;
+  mem.pairs = mem.level ? 8 : 6;
+  mem.found = 0; mem.open = []; mem.lock = false;
+  const ids = [...Array(PRINCESSES.length).keys()].sort(() => Math.random() - .5).slice(0, mem.pairs);
+  mem.cards = [...ids, ...ids].sort(() => Math.random() - .5);
+  const portrait = innerHeight > innerWidth;
+  const cols = mem.pairs === 6 ? (portrait ? 3 : 4) : 4, rows = mem.cards.length / cols;
+  const g = $('mgrid');
+  g.style.setProperty('--cols', cols); g.style.setProperty('--rows', rows);
+  g.innerHTML = mem.cards.map((id, k) =>
+    `<button class="mcard" data-k="${k}" aria-label="Card ${k + 1}"><div class="inner">` +
+    `<div class="face back">✨</div>` +
+    `<div class="face front" style="background:${PRINCESSES[id].card}">${princessSvg(id)}</div>` +
+    `</div></button>`).join('');
+  g.querySelectorAll('.mcard').forEach(b => b.onclick = () => memFlip(+b.dataset.k));
+  memShowFound(); memShowLevels();
+  $('memOpp').classList.remove('happy');
+  memSays(`Find the matching princesses, ${nm()}! 👑`, true);
+}
+function memFlip(k) {
+  const card = $('mgrid').children[k];
+  if (mem.lock || card.classList.contains('up')) return;
+  card.classList.add('up');
+  sfx('tab');
+  mem.open.push(k);
+  if (mem.open.length < 2) return;
+  const [a, b] = mem.open, game = mem.game;
+  mem.open = [];
+  if (mem.cards[a] === mem.cards[b]) {
+    mem.found++;
+    setTimeout(() => {
+      if (game !== mem.game) return;
+      [a, b].forEach(i => $('mgrid').children[i].classList.add('done'));
+      sfx('pick'); memShowFound();
+      if (mem.found === mem.pairs) {
+        memSays(`You found them all, ${nm()}! Hooray! 🎉`, true);
+        memCheer(); confetti($('mem')); setTimeout(() => sfx('show'), 300);
+      } else {
+        memSays(pick(['A match! 💖', 'You found them!', `Great memory, ${nm()}!`, 'Yay! Another pair!']), mem.found === 1);
+        memCheer();
+      }
+    }, 450);
+  } else {
+    mem.lock = true;
+    memSays(pick(['Oops! Try again!', 'Not a match. Keep going!', 'So close!', 'Hmm, where was the other one?']));
+    setTimeout(() => {
+      if (game !== mem.game) return;
+      [a, b].forEach(i => $('mgrid').children[i].classList.remove('up'));
+      mem.lock = false;
+    }, 1100);
+  }
+}
+function openMem() {
+  $('picker').hidden = true;
+  $('memDoll').innerHTML = drawDoll({ ...state, pet: 0 });
+  $('mem').style.background = BGS[state.bg].g;
+  $('mem').hidden = false;
+  memNewGame();
+}
+$('memHome').onclick = () => {
+  mem.game++;
+  try { speechSynthesis.cancel(); } catch {}
+  $('mem').hidden = true;
+};
+$('memNew').onclick = () => { sfx('tab'); memNewGame(); };
+document.querySelectorAll('.mlvl').forEach(b => b.onclick = () => {
+  mem.level = +b.dataset.l;
+  try { localStorage.setItem('sparkle-mem-level', String(mem.level)); } catch {}
+  sfx('tab'); memNewGame();
+});
+
 renderDoll(); renderStage(); renderTabs(); renderGrid();
+$('mempic').innerHTML = `<span style="background:linear-gradient(135deg,#ff7fbf,#b45cff)">✨</span>` +
+  `<span style="background:${PRINCESSES[2].card}">${princessSvg(2)}</span>`;
 setTitle();
 if (playerName) showBack(); else showAsk();
 </script>
