@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Sparkle Style Studio</title>
-<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. Bright pink and purple, no reading needed.">
+<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name. Bright pink and purple, little reading needed.">
 <style>
 /* VOICE: playful, sparkly, made for a 5-year-old — no reading needed
    IDEA: a toy dress-up studio / doll wardrobe
@@ -82,6 +82,47 @@
   #show { background: linear-gradient(135deg, #ffcf33, #ff5fa8); }
 
   .fx { position: absolute; pointer-events: none; z-index: 5; line-height: 1; }
+
+  /* Welcome screen: asks for a name, then says hello */
+  #welcome {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px;
+    background: radial-gradient(circle at 50% 30%, #fff0f8, #ffc2df 60%, #e7b8ff);
+  }
+  #welcome[hidden] { display: none; }
+  .card {
+    width: min(460px, 100%); background: #fff; border-radius: 32px; padding: 28px 24px;
+    text-align: center; box-shadow: 0 10px 0 #ff8cc2, 0 18px 40px #c2185b33;
+  }
+  .card .wave { font-size: 64px; line-height: 1; animation: float 2.5s ease-in-out infinite; }
+  .card h1 { margin: 12px 0 18px; font-size: clamp(26px, 6vw, 36px); line-height: 1.15; color: #c2185b; overflow-wrap: anywhere; }
+  .card input {
+    width: 100%; font: inherit; font-size: 28px; text-align: center; color: #8a1f5c;
+    padding: 12px 14px; border: 4px solid #ffb3d6; border-radius: 20px; outline: none;
+  }
+  .card input:focus { border-color: #ff3c96; box-shadow: 0 0 0 4px #ffd6ea; }
+  .card .go {
+    margin-top: 16px; width: 100%; font: inherit; font-size: 28px; font-weight: bold; color: #fff;
+    border: none; border-radius: 22px; padding: 14px; cursor: pointer;
+    background: linear-gradient(135deg, #ffcf33, #ff5fa8); box-shadow: 0 5px 0 #0002;
+  }
+  .card .go:disabled { opacity: .45; cursor: default; }
+  .card .other {
+    margin-top: 14px; font: inherit; font-size: 17px; color: #a0457a; background: none;
+    border: none; text-decoration: underline; cursor: pointer; padding: 8px;
+  }
+  #hello {
+    position: absolute; left: 50%; top: 6%; z-index: 6; transform: translateX(-50%);
+    background: #fff; color: #c2185b; border-radius: 26px; padding: 12px 26px; white-space: nowrap;
+    font-size: clamp(24px, 5vmin, 44px); font-weight: bold; box-shadow: 0 6px 0 #ff8cc2;
+    max-width: 92%; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+    animation: hello 3.6s ease-in-out forwards;
+  }
+  @keyframes hello {
+    0% { opacity: 0; transform: translateX(-50%) scale(.4); }
+    12% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+    18%, 85% { opacity: 1; transform: translateX(-50%) scale(1); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+  }
   .burst { animation: burst .9s ease-out forwards; }
   .confetti { top: -10%; animation: fall linear forwards; }
 
@@ -107,7 +148,21 @@
 </style>
 </head>
 <body>
-<header>✨ Sparkle Style Studio ✨ <button id="mute" aria-label="Sound on or off">🔊</button></header>
+<header><span id="title">✨ Sparkle Style Studio ✨</span> <button id="mute" aria-label="Sound on or off">🔊</button></header>
+<div id="welcome">
+  <form class="card" id="askCard" hidden>
+    <div class="wave">👋</div>
+    <h1>Hi there! What's your name?</h1>
+    <input id="nameInput" maxlength="20" autocomplete="off" autocapitalize="words" aria-label="Your name">
+    <button class="go" id="nameGo" type="submit" disabled>✨ That's me!</button>
+  </form>
+  <div class="card" id="backCard" hidden>
+    <div class="wave">💖</div>
+    <h1 id="backText"></h1>
+    <button class="go" id="playGo" type="button">✨ Let's play!</button>
+    <button class="other" id="notMe" type="button"></button>
+  </div>
+</div>
 <div id="app">
   <div id="stage">
     <div id="dollWrap"><svg id="doll" viewBox="0 0 300 520" aria-label="Your doll"></svg></div>
@@ -649,7 +704,58 @@ dollSvg.addEventListener('click', e => { if (e.target.closest('.pet')) { petHop(
 
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; };
 
+// ---------- Welcome: ask for a name, then say hello ----------
+const loadName = () => { try { return localStorage.getItem('sparkle-name') || ''; } catch { return ''; } };
+const saveName = n => { try { localStorage.setItem('sparkle-name', n); } catch {} };
+let playerName = loadName();
+
+function setTitle() {
+  $('title').textContent = playerName ? `✨ ${playerName}'s Style Studio ✨` : '✨ Sparkle Style Studio ✨';
+}
+function say(text) {
+  if (muted) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = .95; u.pitch = 1.25;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch {}
+}
+function greet(back) {
+  $('welcome').hidden = true;
+  setTitle();
+  const text = `Welcome${back ? ' back' : ''}, ${playerName}!`;
+  stage.querySelector('#hello')?.remove();
+  const el = document.createElement('div');
+  el.id = 'hello';
+  el.textContent = `💖 ${text} 💖`;
+  stage.append(el);
+  setTimeout(() => el.remove(), 3700);
+  confetti(); sfx('show'); say(text);
+}
+function showAsk() {
+  $('backCard').hidden = true; $('askCard').hidden = false; $('welcome').hidden = false;
+  $('nameInput').value = ''; $('nameGo').disabled = true;
+  setTimeout(() => $('nameInput').focus(), 50);
+}
+function showBack() {
+  $('askCard').hidden = true; $('backCard').hidden = false; $('welcome').hidden = false;
+  $('backText').textContent = `Welcome back, ${playerName}!`;
+  $('notMe').textContent = `I'm not ${playerName}`;
+}
+$('nameInput').oninput = () => { $('nameGo').disabled = !$('nameInput').value.trim(); };
+$('askCard').onsubmit = e => {
+  e.preventDefault();
+  const n = $('nameInput').value.trim().replace(/\s+/g, ' ').slice(0, 20);
+  if (!n) return;
+  playerName = n; saveName(n);
+  greet(false);
+};
+$('playGo').onclick = () => greet(true);
+$('notMe').onclick = showAsk;
+
 renderDoll(); renderStage(); renderTabs(); renderGrid();
+setTitle();
+if (playerName) showBack(); else showAsk();
 </script>
 </body>
 </html>
