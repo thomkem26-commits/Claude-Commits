@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff5fa8">
 <meta name="apple-mobile-web-app-title" content="Sparkle Style">
-<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a menu of games: four-in-a-row (Connect 4 style) against the doll you dressed, or a memory card matching game with original princess characters, played in turns against the doll. Bright pink and purple, little reading needed.">
+<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a menu of games: four-in-a-row (Connect 4 style) against the doll you dressed, a memory card matching game with original princess characters, or noughts and crosses (tic-tac-toe), all played against the doll. Bright pink and purple, little reading needed.">
 <style>
 /* VOICE: playful, sparkly, made for a 5-year-old — no reading needed
    IDEA: a toy dress-up studio / doll wardrobe
@@ -186,21 +186,42 @@
   .pickCard { position: relative; width: min(620px, 100%); background: #fff; border-radius: 32px; padding: 26px 20px 22px;
     text-align: center; box-shadow: 0 10px 0 #ff8cc2, 0 18px 40px #c2185b33; }
   .pickCard h2 { margin: 0 0 18px; font-size: clamp(24px, 5vw, 34px); color: #c2185b; }
-  .pickRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .pickRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
   .pickBtn { font: inherit; border: none; border-radius: 26px; padding: 16px 10px 14px; cursor: pointer; color: #fff;
     font-size: clamp(18px, 3.6vw, 24px); font-weight: bold; box-shadow: 0 6px 0 #0002; display: grid; gap: 10px; justify-items: center; }
   .pickBtn:active { transform: translateY(3px); box-shadow: 0 3px 0 #0002; }
   #pickC4 { background: linear-gradient(135deg, #c27bff, #9447ea); }
   #pickMem { background: linear-gradient(135deg, #ff9fcb, #ff5fa8); }
+  #pickTtt { background: linear-gradient(135deg, #7fd8ff, #4a8cf0); }
+  .pickPic.tttpic { grid-template-columns: repeat(3, 1fr); background: #2f5fb8; border-radius: 18%; padding: 8%; gap: 7%; }
+  .pickPic.tttpic > span { position: relative; border-radius: 22%; background: #fff; }
+  .pickPic.tttpic .piece { inset: 14%; font-size: clamp(11px, 2.6vw, 16px); }
   .pickPic { width: min(130px, 80%); aspect-ratio: 1; display: grid; gap: 6%; }
   .pickPic.c4pic { grid-template-columns: repeat(3, 1fr); background: #5b2aa0; border-radius: 18%; padding: 10%; }
-  .pickPic.c4pic span { position: relative; border-radius: 50%; background: #3e1a78; }
+  .pickPic.c4pic > span { position: relative; border-radius: 50%; background: #3e1a78; }
   .pickPic.c4pic .piece { font-size: clamp(12px, 3vw, 18px); }
   .pickPic.mempic { grid-template-columns: repeat(2, 1fr); align-items: center; }
   .pickPic.mempic span { aspect-ratio: 3 / 4; border-radius: 14%; border: 3px solid #fff; overflow: hidden; display: grid; place-items: center; font-size: 26px; }
   .pickPic.mempic svg { width: 100%; height: 100%; }
   .closeX { position: absolute; top: 10px; right: 10px; width: 48px; height: 48px; border: none; border-radius: 50%;
     background: #ffe3f1; font-size: 24px; cursor: pointer; color: #c2185b; }
+
+  /* Noughts and crosses */
+  #ttt { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; overflow: hidden; transition: background .6s; }
+  #ttt[hidden] { display: none; }
+  .tboard {
+    width: min(100cqw, 100cqh); aspect-ratio: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3.5%; padding: 3.5%; border-radius: 26px;
+    background: linear-gradient(#7fd8ff, #4a8cf0); box-shadow: 0 8px 0 #2f5fb8, 0 16px 30px #0003;
+  }
+  .tcell { position: relative; border: none; border-radius: 20%; background: #fff; cursor: pointer; padding: 0;
+    box-shadow: inset 0 -5px 0 #0001; }
+  .tcell:hover:empty { background: #f0f8ff; }
+  .tcell .piece { inset: 12%; font-size: calc(min(100cqw, 100cqh) / 3 * .42); animation: popIn .3s ease-out; }
+  .tcell.win { background: #fff6c4; }
+  .tcell.win .piece { animation: glow .7s ease-in-out infinite alternate; }
+  #tboard.dollTurn .tcell { cursor: default; }
+  @keyframes popIn { from { transform: scale(.2); } 70% { transform: scale(1.12); } to { transform: scale(1); } }
 
   /* Memory cards */
   #mem { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; overflow: hidden; transition: background .6s; }
@@ -304,7 +325,30 @@
     <div class="pickRow">
       <button class="pickBtn" id="pickC4"><span class="pickPic c4pic" id="c4pic"></span>Four in a row</button>
       <button class="pickBtn" id="pickMem"><span class="pickPic mempic" id="mempic"></span>Memory cards</button>
+      <button class="pickBtn" id="pickTtt"><span class="pickPic tttpic" id="tttpic"></span>Noughts &amp; crosses</button>
     </div>
+  </div>
+</div>
+<div id="ttt" hidden>
+  <div class="c4top">
+    <button class="c4btn" id="tttHome" aria-label="Back to dressing up">🏠</button>
+    <div class="score" aria-label="Score">
+      <span class="mini"><span class="piece p1"></span></span><span id="tttMe">0</span>
+      <span>–</span>
+      <span id="tttDollScore">0</span><span class="mini"><span class="piece p2"></span></span>
+    </div>
+    <div class="levels">
+      <button class="c4btn tlvl" data-l="0" aria-label="Easy">🐣</button>
+      <button class="c4btn tlvl" data-l="1" aria-label="Harder">🦄</button>
+    </div>
+    <button class="c4btn" id="tttNew" aria-label="New game">🔄</button>
+  </div>
+  <div class="c4main">
+    <div class="opp" id="tttOpp">
+      <div class="bubble" id="tttBubble" aria-live="polite"></div>
+      <svg id="tttDoll" class="oppSvg" viewBox="40 0 220 340" aria-label="Your doll"></svg>
+    </div>
+    <div class="boardWrap"><div class="tboard" id="tboard"></div></div>
   </div>
 </div>
 <div id="mem" hidden>
@@ -1117,6 +1161,127 @@ $('pickClose').onclick = () => { $('picker').hidden = true; };
 $('picker').onclick = e => { if (e.target.id === 'picker') $('picker').hidden = true; };
 $('pickC4').onclick = openC4;
 $('pickMem').onclick = openMem;
+$('pickTtt').onclick = openTtt;
+$('tttpic').innerHTML = [1, 0, 2, 0, 1, 2, 2, 0, 1].map(p => `<span>${p ? `<span class="piece p${p}"></span>` : ''}</span>`).join('');
+
+// ---------- Noughts and crosses against your doll ----------
+const T_LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const ttt = { board: [], turn: ME, over: true, busy: false, first: ME, score: [0, 0], level: 0, game: 0 };
+try {
+  const sv = JSON.parse(localStorage.getItem('sparkle-ttt') || '{}');
+  if (Array.isArray(sv.score) && sv.score.length === 2) ttt.score = sv.score.map(n => +n || 0);
+  if (sv.level === 1) ttt.level = 1;
+} catch {}
+const tttSave = () => { try { localStorage.setItem('sparkle-ttt', JSON.stringify({ score: ttt.score, level: ttt.level })); } catch {} };
+const tEmpty = b => b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+const tWinLine = b => T_LINES.find(([a, c, d]) => b[a] && b[a] === b[c] && b[a] === b[d]) || null;
+function tFinishing(b, p) {
+  for (const i of tEmpty(b)) { b[i] = p; const w = tWinLine(b); b[i] = 0; if (w) return i; }
+  return -1;
+}
+// Easy: sometimes misses wins and blocks. Harder: always wins and blocks, likes the middle and corners.
+function tDollChoice() {
+  const b = ttt.board, hard = ttt.level === 1, open = tEmpty(b);
+  const win = tFinishing(b, DOLL);
+  if (win >= 0 && (hard || Math.random() < .6)) return win;
+  const block = tFinishing(b, ME);
+  if (block >= 0 && (hard || Math.random() < .45)) return block;
+  if (hard) {
+    if (!b[4]) return 4;
+    const corners = [0, 2, 6, 8].filter(i => !b[i]);
+    if (corners.length && Math.random() < .7) return pick(corners);
+  }
+  return pick(open);
+}
+function tttSays(text, speak) { $('tttBubble').textContent = text; if (speak) say(text); }
+function tttShowScore() { $('tttMe').textContent = ttt.score[0]; $('tttDollScore').textContent = ttt.score[1]; }
+function tttShowLevels() { document.querySelectorAll('.tlvl').forEach(b => b.classList.toggle('on', +b.dataset.l === ttt.level)); }
+function tttCheer() { const o = $('tttOpp'); o.classList.remove('happy'); void o.offsetWidth; o.classList.add('happy'); }
+function tttSetTurn(t) { ttt.turn = t; $('tboard').classList.toggle('dollTurn', t === DOLL); }
+
+function tttPlace(i, p) {
+  ttt.board[i] = p;
+  $('tboard').children[i].innerHTML = `<span class="piece p${p}"></span>`;
+  sfx('drop');
+}
+function tttAfter(p) {
+  const line = tWinLine(ttt.board);
+  if (line) { tttFinish(p, line); return true; }
+  if (!tEmpty(ttt.board).length) { tttFinish(0); return true; }
+  return false;
+}
+function tttFinish(winner, line) {
+  ttt.over = true;
+  tttSetTurn(ME);
+  if (line) line.forEach(i => $('tboard').children[i].classList.add('win'));
+  if (winner === ME) {
+    ttt.score[0]++;
+    tttSays(`You won, ${nm()}! Three in a row! Hooray! 🎉`, true);
+    setTimeout(() => { confetti($('ttt')); sfx('show'); }, 300);
+  } else if (winner === DOLL) {
+    ttt.score[1]++;
+    tttSays('I got three in a row! Good game! Tap 🔄 to play again!', true);
+  } else {
+    tttSays("It's a tie! We're both winners! 💖", true);
+  }
+  tttCheer(); tttSave(); tttShowScore();
+  ttt.first = ttt.first === ME ? DOLL : ME; // take turns going first
+}
+function tttPlayer(i) {
+  if (ttt.over || ttt.busy || ttt.turn !== ME || ttt.board[i]) return;
+  tttPlace(i, ME);
+  if (tttAfter(ME)) return;
+  tttDollTurn();
+}
+function tttDollTurn() {
+  const game = ttt.game;
+  ttt.busy = true;
+  tttSetTurn(DOLL);
+  $('tttOpp').classList.add('think');
+  tttSays(pick(['Hmm… 🤔', 'My turn! Let me think… 🤔', 'Ooh, where should I go? 🤔']));
+  setTimeout(() => {
+    if (game !== ttt.game) return;
+    $('tttOpp').classList.remove('think');
+    tttPlace(tDollChoice(), DOLL);
+    ttt.busy = false;
+    if (tttAfter(DOLL)) return;
+    tttSetTurn(ME);
+    tttSays(pick(['Your turn!', `Your turn, ${nm()}!`, 'Where will you go?']));
+  }, 850 + Math.random() * 450);
+}
+function tttNewGame() {
+  ttt.game++;
+  ttt.board = Array(9).fill(0);
+  ttt.over = false; ttt.busy = false;
+  $('tboard').innerHTML = ttt.board.map((_, i) => `<button class="tcell" aria-label="Square ${i + 1}"></button>`).join('');
+  [...$('tboard').children].forEach((c, i) => c.onclick = () => tttPlayer(i));
+  $('tttOpp').classList.remove('think', 'happy');
+  tttShowScore(); tttShowLevels();
+  if (ttt.first === ME) { tttSetTurn(ME); tttSays(`Let's play, ${nm()}! Get three in a row! You go first! 💖`, true); }
+  else {
+    const game = ttt.game;
+    tttSetTurn(DOLL);
+    tttSays("Let's play! I'll go first! ⭐", true);
+    setTimeout(() => { if (game === ttt.game) tttDollTurn(); }, 1600);
+  }
+}
+function openTtt() {
+  $('picker').hidden = true;
+  $('tttDoll').innerHTML = drawDoll({ ...state, pet: 0 });
+  $('ttt').style.background = BGS[state.bg].g;
+  $('ttt').hidden = false;
+  tttNewGame();
+}
+$('tttHome').onclick = () => {
+  ttt.game++; ttt.over = true;
+  try { speechSynthesis.cancel(); } catch {}
+  $('ttt').hidden = true;
+};
+$('tttNew').onclick = () => { sfx('tab'); tttNewGame(); };
+document.querySelectorAll('.tlvl').forEach(b => b.onclick = () => {
+  ttt.level = +b.dataset.l; tttSave(); tttShowLevels(); sfx('tab');
+  tttSays(ttt.level ? 'Ooh, I will try really hard now! 🦄' : "Let's play nice and easy! 🐣", true);
+});
 $('c4pic').innerHTML = [1, 0, 2, 2, 1, 0, 1, 2, 1].map(p => `<span>${p ? `<span class="piece p${p}"></span>` : ''}</span>`).join('');
 
 // ---------- Memory cards: find the matching princesses ----------
