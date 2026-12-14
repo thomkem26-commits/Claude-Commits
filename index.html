@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff5fa8">
 <meta name="apple-mobile-web-app-title" content="Sparkle Style">
-<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name. Bright pink and purple, little reading needed.">
+<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a four-in-a-row (Connect 4 style) game against the doll you dressed. Bright pink and purple, little reading needed.">
 <style>
 /* VOICE: playful, sparkly, made for a 5-year-old — no reading needed
    IDEA: a toy dress-up studio / doll wardrobe
@@ -132,6 +132,77 @@
   .burst { animation: burst .9s ease-out forwards; }
   .confetti { top: -10%; animation: fall linear forwards; }
 
+  #play { background: linear-gradient(135deg, #7ee8a8, #2ec4b6); }
+
+  /* Connect 4 against your own doll */
+  #c4 { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; overflow: hidden; transition: background .6s; }
+  #c4[hidden] { display: none; }
+  .c4top { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #ffffffcc; }
+  .c4btn {
+    font-size: 28px; width: 54px; height: 54px; flex: none; border: none; border-radius: 18px;
+    background: #fff; box-shadow: 0 4px 0 #ffb3d6; cursor: pointer;
+  }
+  .c4btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #ffb3d6; }
+  .c4btn.on { background: #ff8cc2; box-shadow: 0 4px 0 #e0559b; }
+  .levels { display: flex; gap: 6px; }
+  .score { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: clamp(24px, 4.5vmin, 36px); font-weight: bold; color: #8a1f5c; }
+  .score .mini { position: relative; width: 1.2em; height: 1.2em; font-size: inherit; }
+  .score .mini .piece { font-size: .6em; }
+  .c4main { flex: 1; min-height: 0; display: flex; align-items: center; gap: 2vw; padding: 1vh 2vw 2vh; }
+  .opp { width: 30%; height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #oppDoll { width: 100%; max-height: 70%; filter: drop-shadow(0 6px 6px #0003); }
+  .opp.think #oppDoll { animation: think 1s ease-in-out infinite; }
+  .opp.happy #oppDoll { animation: jump .55s ease-in-out 3; }
+  .bubble {
+    position: relative; background: #fff; color: #c2185b; font-weight: bold; text-align: center;
+    font-size: clamp(18px, 3.3vmin, 28px); line-height: 1.2; padding: 12px 16px; border-radius: 22px;
+    box-shadow: 0 4px 0 #ffb3d6; margin-bottom: 16px; max-width: 100%; overflow-wrap: anywhere;
+  }
+  .bubble::after { content: ''; position: absolute; left: 50%; bottom: -12px; margin-left: -10px;
+    border: 10px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  .boardWrap { flex: 1; height: 100%; min-width: 0; display: grid; place-items: center; container-type: size; }
+  .board {
+    width: min(100cqw, calc(100cqh * 7 / 6)); aspect-ratio: 7 / 6; display: grid; grid-template-columns: repeat(7, 1fr);
+    padding: 1.4%; border-radius: 22px; overflow: hidden;
+    background: linear-gradient(#c27bff, #9447ea); box-shadow: 0 8px 0 #6f2fc4, 0 16px 30px #0003;
+  }
+  .col { display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 2.2%; padding: 9% 6%; border-radius: 14px; cursor: pointer; min-width: 0; }
+  .col:hover { background: #ffffff26; }
+  .cell { position: relative; height: 100%; aspect-ratio: 1; justify-self: center; border-radius: 50%; background: #5b2aa0; box-shadow: inset 0 4px 0 #0004; }
+  .piece {
+    position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    font-size: calc(min(100cqw, 100cqh * 7 / 6) / 7 * .42); line-height: 1; box-shadow: inset 0 -3px 0 #0002;
+  }
+  .p1 { background: radial-gradient(circle at 35% 30%, #ffb3d6, #ff3c96 62%, #d81b72); }
+  .p1::after { content: '\2665'; }
+  .p2 { background: radial-gradient(circle at 35% 30%, #fff3a6, #ffcf33 62%, #e0a400); }
+  .p2::after { content: '\2605'; }
+  .piece.drop { animation: drop .5s ease-in; }
+  .cell.win .piece { animation: glow .7s ease-in-out infinite alternate; z-index: 1; }
+  @media (max-width: 520px) {
+    .c4top { gap: 6px; padding: 8px; }
+    .c4btn { width: 44px; height: 44px; font-size: 22px; border-radius: 14px; }
+    .levels { gap: 4px; }
+  }
+  @keyframes drop {
+    0% { transform: translateY(calc(var(--fall) * -118%)); }
+    72% { transform: translateY(0); } 86% { transform: translateY(-14%); } 100% { transform: translateY(0); }
+  }
+  @keyframes glow { from { box-shadow: 0 0 0 3px #fff; transform: scale(1); } to { box-shadow: 0 0 0 5px #fff, 0 0 22px 6px #fff; transform: scale(1.08); } }
+  @keyframes think { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  @keyframes jump { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8%); } }
+
+  @media (orientation: portrait) {
+    .c4main { flex-direction: column; }
+    .opp { width: 100%; height: 28%; flex: none; flex-direction: row; gap: 12px; }
+    #oppDoll { width: auto; height: 100%; max-height: 100%; }
+    .bubble { margin: 0; flex: 1; }
+    .bubble::after { left: auto; right: -10px; top: 50%; bottom: auto; margin: -10px 0 0;
+      border: 10px solid transparent; border-left-color: #fff; border-right: 0; }
+    .boardWrap { width: 100%; }
+  }
+
   @media (orientation: portrait) {
     #app { flex-direction: column; }
     #panel { width: 100%; height: 44%; border-left: none; border-top: 6px solid #ffb3d6; }
@@ -155,6 +226,28 @@
 </head>
 <body>
 <header><span id="title">✨ Sparkle Style Studio ✨</span> <button id="mute" aria-label="Sound on or off">🔊</button></header>
+<div id="c4" hidden>
+  <div class="c4top">
+    <button class="c4btn" id="c4home" aria-label="Back to dressing up">🏠</button>
+    <div class="score" aria-label="Score">
+      <span class="mini"><span class="piece p1"></span></span><span id="scoreMe">0</span>
+      <span>–</span>
+      <span id="scoreDoll">0</span><span class="mini"><span class="piece p2"></span></span>
+    </div>
+    <div class="levels">
+      <button class="c4btn lvl" data-l="0" aria-label="Easy">🐣</button>
+      <button class="c4btn lvl" data-l="1" aria-label="Harder">🦄</button>
+    </div>
+    <button class="c4btn" id="c4new" aria-label="New game">🔄</button>
+  </div>
+  <div class="c4main">
+    <div class="opp" id="opp">
+      <div class="bubble" id="bubble" aria-live="polite"></div>
+      <svg id="oppDoll" viewBox="40 0 220 340" aria-label="Your doll"></svg>
+    </div>
+    <div class="boardWrap"><div class="board" id="board"></div></div>
+  </div>
+</div>
 <div id="welcome">
   <form class="card" id="askCard" hidden>
     <div class="wave">👋</div>
@@ -179,6 +272,7 @@
     <div class="actions">
       <button class="big" id="surprise" aria-label="Surprise me">🎲</button>
       <button class="big" id="show" aria-label="Show time">🌟</button>
+      <button class="big" id="play" aria-label="Play Connect 4 with your doll">🎮</button>
     </div>
   </div>
 </div>
@@ -625,14 +719,14 @@ function sparkle(n = 12) {
     setTimeout(() => el.remove(), 950);
   }
 }
-function confetti() {
+function confetti(host = stage) {
   for (let i = 0; i < 45; i++) {
     const el = document.createElement('div');
     el.className = 'fx confetti';
     el.textContent = FX[i % FX.length];
     el.style.cssText = `left:${Math.random() * 100}%;font-size:${20 + Math.random() * 24}px;` +
       `animation-duration:${2 + Math.random() * 2}s;animation-delay:${Math.random() * .8}s;--r:${Math.random() * 720 - 360}deg`;
-    stage.append(el);
+    host.append(el);
     setTimeout(() => el.remove(), 5000);
   }
 }
@@ -665,6 +759,7 @@ try {
   CLIPS.tab = makeClip([[700, 0, .14, .3]], .18);
   CLIPS.pick = makeClip([[1047, 0, .3, .28], [1319, .05, .3, .28], [1568, .1, .3, .28], [2093, .15, .35, .22]], .6);
   CLIPS.pet = makeClip([[880, 0, .1, .28], [1175, .08, .12, .28], [1568, .16, .22, .28]], .45);
+  CLIPS.drop = makeClip([[523, 0, .1, .3], [392, .06, .14, .26]], .24);
   CLIPS.show = makeClip([523, 659, 784, 1047, 784, 1047, 1319, 1568]
     .map((f, i) => [f, i * .12, i === 7 ? .9 : .24, .32]), 1.9);
 } catch {}
@@ -758,6 +853,181 @@ $('askCard').onsubmit = e => {
 };
 $('playGo').onclick = () => greet(true);
 $('notMe').onclick = showAsk;
+
+// ---------- Connect 4 against your doll ----------
+const ROWS = 6, COLS = 7, ME = 1, DOLL = 2;
+const c4 = { board: [], turn: ME, over: true, busy: false, first: ME, score: [0, 0], level: 0, game: 0 };
+try {
+  const sv = JSON.parse(localStorage.getItem('sparkle-c4') || '{}');
+  if (Array.isArray(sv.score) && sv.score.length === 2) c4.score = sv.score.map(n => +n || 0);
+  if (sv.level === 1) c4.level = 1;
+} catch {}
+const c4save = () => { try { localStorage.setItem('sparkle-c4', JSON.stringify({ score: c4.score, level: c4.level })); } catch {} };
+const nm = () => playerName || 'friend';
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+function lowestRow(b, c) { for (let r = ROWS - 1; r >= 0; r--) if (!b[r][c]) return r; return -1; }
+function lineAt(b, r, c) {
+  const p = b[r][c];
+  if (!p) return null;
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const cells = [[r, c]];
+    for (const sgn of [1, -1]) {
+      let rr = r + dr * sgn, cc = c + dc * sgn;
+      while (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && b[rr][cc] === p) { cells.push([rr, cc]); rr += dr * sgn; cc += dc * sgn; }
+    }
+    if (cells.length >= 4) return cells;
+  }
+  return null;
+}
+const openCols = b => [...Array(COLS).keys()].filter(c => b[0][c] === 0);
+function winningCol(b, p) {
+  for (const c of openCols(b)) {
+    const r = lowestRow(b, c);
+    b[r][c] = p; const w = lineAt(b, r, c); b[r][c] = 0;
+    if (w) return c;
+  }
+  return -1;
+}
+// Easy: sometimes misses wins and blocks. Harder: always wins, blocks and avoids setting you up.
+function dollChoice() {
+  const b = c4.board, open = openCols(b), hard = c4.level === 1;
+  const win = winningCol(b, DOLL);
+  if (win >= 0 && (hard || Math.random() < .6)) return win;
+  const block = winningCol(b, ME);
+  if (block >= 0 && (hard || Math.random() < .4)) return block;
+  let choices = open;
+  if (hard) {
+    choices = open.filter(c => {
+      const r = lowestRow(b, c);
+      b[r][c] = DOLL;
+      const r2 = r - 1;
+      let bad = false;
+      if (r2 >= 0) { b[r2][c] = ME; bad = !!lineAt(b, r2, c); b[r2][c] = 0; }
+      b[r][c] = 0;
+      return !bad;
+    });
+    if (!choices.length) choices = open;
+  }
+  const weight = c => 1 + (3 - Math.abs(3 - c)) * (hard ? 2 : .4);
+  let x = Math.random() * choices.reduce((t, c) => t + weight(c), 0);
+  for (const c of choices) { x -= weight(c); if (x <= 0) return c; }
+  return choices[0];
+}
+
+function dollSays(text, speak) { $('bubble').textContent = text; if (speak) say(text); }
+function showScore() { $('scoreMe').textContent = c4.score[0]; $('scoreDoll').textContent = c4.score[1]; }
+function showLevels() { document.querySelectorAll('.lvl').forEach(b => b.classList.toggle('on', +b.dataset.l === c4.level)); }
+
+function buildBoard() {
+  const el = $('board');
+  el.innerHTML = '';
+  for (let c = 0; c < COLS; c++) {
+    const col = document.createElement('div');
+    col.className = 'col';
+    col.setAttribute('role', 'button');
+    col.setAttribute('aria-label', `Drop in column ${c + 1}`);
+    for (let r = 0; r < ROWS; r++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell'; cell.id = `cell-${r}-${c}`;
+      col.append(cell);
+    }
+    col.onclick = () => playerMove(c);
+    el.append(col);
+  }
+}
+function placePiece(c, p) {
+  const r = lowestRow(c4.board, c);
+  if (r < 0) return -1;
+  c4.board[r][c] = p;
+  const piece = document.createElement('div');
+  piece.className = `piece p${p} drop`;
+  piece.style.setProperty('--fall', r + 1);
+  $(`cell-${r}-${c}`).append(piece);
+  setTimeout(() => sfx('drop'), 300);
+  return r;
+}
+function cheer() {
+  const o = $('opp');
+  o.classList.remove('happy'); void o.offsetWidth; o.classList.add('happy');
+}
+function finish(winner, line) {
+  c4.over = true;
+  if (line) setTimeout(() => line.forEach(([r, c]) => $(`cell-${r}-${c}`).classList.add('win')), 450);
+  if (winner === ME) {
+    c4.score[0]++;
+    dollSays(`You won, ${nm()}! Hooray! 🎉`, true);
+    setTimeout(() => { confetti($('c4')); sfx('show'); }, 450);
+  } else if (winner === DOLL) {
+    c4.score[1]++;
+    dollSays('I won! Good game! Tap 🔄 to play again!', true);
+  } else {
+    dollSays("It's a tie! We're both winners! 💖", true);
+  }
+  cheer(); c4save(); showScore();
+  c4.first = c4.first === ME ? DOLL : ME; // take turns going first
+}
+function afterMove(r, c, p) {
+  const line = lineAt(c4.board, r, c);
+  if (line) { finish(p, line); return true; }
+  if (!openCols(c4.board).length) { finish(0); return true; }
+  return false;
+}
+function playerMove(c) {
+  if (c4.over || c4.busy || c4.turn !== ME) return;
+  const r = placePiece(c, ME);
+  if (r < 0) return;
+  if (afterMove(r, c, ME)) return;
+  c4.turn = DOLL;
+  dollTurn();
+}
+function dollTurn() {
+  const game = c4.game;
+  c4.busy = true;
+  $('opp').classList.add('think');
+  dollSays('Hmm… 🤔');
+  setTimeout(() => {
+    if (game !== c4.game) return; // a new game started meanwhile
+    $('opp').classList.remove('think');
+    const c = dollChoice(), r = placePiece(c, DOLL);
+    c4.busy = false;
+    if (afterMove(r, c, DOLL)) return;
+    c4.turn = ME;
+    setTimeout(() => {
+      if (game === c4.game && !c4.over)
+        dollSays(pick(['Your turn!', `Your turn, ${nm()}!`, 'Where will you go?', 'Ooh! Your turn!']));
+    }, 350);
+  }, 850 + Math.random() * 500);
+}
+function newGame() {
+  c4.game++;
+  c4.board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  c4.over = false; c4.busy = false; c4.turn = c4.first;
+  $('opp').classList.remove('think', 'happy');
+  buildBoard();
+  if (c4.turn === ME) dollSays(`Let's play, ${nm()}! You go first! 💖`, true);
+  else {
+    const game = c4.game;
+    dollSays("Let's play! I'll go first! ⭐", true);
+    setTimeout(() => { if (game === c4.game) dollTurn(); }, 1600);
+  }
+}
+$('play').onclick = () => {
+  $('oppDoll').innerHTML = drawDoll({ ...state, pet: 0 });
+  $('c4').style.background = BGS[state.bg].g;
+  $('c4').hidden = false;
+  showScore(); showLevels(); newGame();
+};
+$('c4home').onclick = () => {
+  c4.game++; c4.over = true;
+  try { speechSynthesis.cancel(); } catch {}
+  $('c4').hidden = true;
+};
+$('c4new').onclick = () => { sfx('tab'); newGame(); };
+document.querySelectorAll('.lvl').forEach(b => b.onclick = () => {
+  c4.level = +b.dataset.l; c4save(); showLevels(); sfx('tab');
+  dollSays(c4.level ? 'Ooh, I will try really hard now! 🦄' : "Let's play nice and easy! 🐣", true);
+});
 
 renderDoll(); renderStage(); renderTabs(); renderGrid();
 setTitle();
