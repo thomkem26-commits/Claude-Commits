@@ -1,14 +1,14 @@
-# Claude-commits
+# Sparkle Style Studio
 
-A repository for projects and changes made with Claude Code.
+A dress-up doll game for young children, made with Claude Code.
 
 ## Getting started
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/thomkem26-commits/claude-commits.git
-cd claude-commits
+git clone https://github.com/thomkem26-commits/sparkle-style-studio.git
+cd sparkle-style-studio
 ```
 
 ## Contents
@@ -17,6 +17,6 @@ cd claude-commits
 
 A dress-up doll game for young children: pick dresses, hair, shoes, accessories, a pet friend and a place to visit, all by tapping pictures.
 
-**Play it:** https://thomkem26-commits.github.io/claude-commits/ (once GitHub Pages is turned on)
+**Play it:** https://thomkem26-commits.github.io/sparkle-style-studio/
 
-The game's code is in [`sparkle-style-studio/index.html`](sparkle-style-studio/index.html).
+The game's code is in [`index.html`](index.html).
