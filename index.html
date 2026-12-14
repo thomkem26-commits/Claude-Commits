@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff5fa8">
 <meta name="apple-mobile-web-app-title" content="Sparkle Style">
-<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a menu of games: four-in-a-row (Connect 4 style) against the doll you dressed, or a memory card matching game with original princess characters. Bright pink and purple, little reading needed.">
+<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a menu of games: four-in-a-row (Connect 4 style) against the doll you dressed, or a memory card matching game with original princess characters, played in turns against the doll. Bright pink and purple, little reading needed.">
 <style>
 /* VOICE: playful, sparkly, made for a 5-year-old — no reading needed
    IDEA: a toy dress-up studio / doll wardrobe
@@ -222,6 +222,10 @@
   .mcard .front { transform: rotateY(180deg); border: 4px solid #fff; }
   .mcard .front svg { width: 100%; height: 100%; display: block; }
   .mcard.done .front { box-shadow: 0 0 0 4px #ffd33d, 0 0 18px 4px #ffe680; }
+  .mcard.done.me .front { box-shadow: 0 0 0 4px #ff3c96, 0 0 18px 4px #ff9fcb; }
+  .mcard .owner { position: absolute; right: 6%; bottom: 5%; width: 26%; aspect-ratio: 1; font-size: inherit; }
+  .mcard .owner .piece { font-size: calc(100cqmin / var(--rows) * .09); }
+  #mgrid.dollTurn .mcard { cursor: default; }
   .mcard.done { animation: pop .5s ease-out; }
   @keyframes pop { 50% { transform: scale(1.1); } }
 
@@ -306,7 +310,11 @@
 <div id="mem" hidden>
   <div class="c4top">
     <button class="c4btn" id="memHome" aria-label="Back to dressing up">🏠</button>
-    <div class="found" id="memFound" aria-label="Pairs found"></div>
+    <div class="score" aria-label="Score">
+      <span class="mini"><span class="piece p1"></span></span><span id="memMe">0</span>
+      <span>–</span>
+      <span id="memDollScore">0</span><span class="mini"><span class="piece p2"></span></span>
+    </div>
     <div class="levels">
       <button class="c4btn mlvl" data-l="0" aria-label="Easy, 6 pairs">🐣</button>
       <button class="c4btn mlvl" data-l="1" aria-label="Harder, 8 pairs">🦄</button>
@@ -1127,20 +1135,23 @@ const princessSvg = i => {
   const pr = PRINCESSES[i];
   return `<svg viewBox="70 10 160 213" aria-hidden="true">${drawDoll({ ...state, ...pr, shoes: 0, pet: 0 })}</svg>`;
 };
-const mem = { level: 0, cards: [], open: [], lock: false, found: 0, pairs: 6, game: 0 };
+// Take turns with your doll. A match scores a point and you go again; a miss passes the turn.
+const mem = { level: 0, cards: [], open: [], lock: false, found: 0, pairs: 6, game: 0,
+  turn: ME, first: ME, score: [0, 0], known: {} };
 try { if (localStorage.getItem('sparkle-mem-level') === '1') mem.level = 1; } catch {}
+const memCardEl = k => $('mgrid').children[k];
+const isFaceDown = k => !memCardEl(k).classList.contains('up');
 
 function memSays(text, speak) { $('memBubble').textContent = text; if (speak) say(text); }
-function memShowFound() {
-  $('memFound').textContent = '💖'.repeat(mem.found) + '🤍'.repeat(mem.pairs - mem.found);
-}
+function memShowScore() { $('memMe').textContent = mem.score[0]; $('memDollScore').textContent = mem.score[1]; }
 function memShowLevels() { document.querySelectorAll('.mlvl').forEach(b => b.classList.toggle('on', +b.dataset.l === mem.level)); }
 function memCheer() { const o = $('memOpp'); o.classList.remove('happy'); void o.offsetWidth; o.classList.add('happy'); }
+function memSetTurn(t) { mem.turn = t; $('mgrid').classList.toggle('dollTurn', t === DOLL); }
 
 function memNewGame() {
   mem.game++;
   mem.pairs = mem.level ? 8 : 6;
-  mem.found = 0; mem.open = []; mem.lock = false;
+  mem.found = 0; mem.open = []; mem.lock = false; mem.score = [0, 0]; mem.known = {};
   const ids = [...Array(PRINCESSES.length).keys()].sort(() => Math.random() - .5).slice(0, mem.pairs);
   mem.cards = [...ids, ...ids].sort(() => Math.random() - .5);
   const portrait = innerHeight > innerWidth;
@@ -1152,43 +1163,121 @@ function memNewGame() {
     `<div class="face back">✨</div>` +
     `<div class="face front" style="background:${PRINCESSES[id].card}">${princessSvg(id)}</div>` +
     `</div></button>`).join('');
-  g.querySelectorAll('.mcard').forEach(b => b.onclick = () => memFlip(+b.dataset.k));
-  memShowFound(); memShowLevels();
-  $('memOpp').classList.remove('happy');
-  memSays(`Find the matching princesses, ${nm()}! 👑`, true);
+  g.querySelectorAll('.mcard').forEach(b => b.onclick = () => memPlayerFlip(+b.dataset.k));
+  memShowScore(); memShowLevels();
+  $('memOpp').classList.remove('happy', 'think');
+  memSetTurn(mem.first);
+  if (mem.first === ME) memSays(`Let's play, ${nm()}! You go first! Find two princesses that match! 👑`, true);
+  else {
+    const game = mem.game;
+    memSays("Let's play! I'll go first! ⭐", true);
+    setTimeout(() => { if (game === mem.game) memDollTurn(); }, 1800);
+  }
 }
-function memFlip(k) {
-  const card = $('mgrid').children[k];
-  if (mem.lock || card.classList.contains('up')) return;
-  card.classList.add('up');
+
+// Turn a card face up. The doll may remember it (more often on Harder).
+function memReveal(k) {
+  memCardEl(k).classList.add('up');
   sfx('tab');
+  if (Math.random() < (mem.level ? .85 : .3)) mem.known[k] = mem.cards[k];
   mem.open.push(k);
-  if (mem.open.length < 2) return;
+}
+function memPlayerFlip(k) {
+  if (mem.turn !== ME || mem.lock || !isFaceDown(k) || mem.found === mem.pairs) return;
+  memReveal(k);
+  if (mem.open.length === 2) memResolve(ME);
+}
+function memResolve(who) {
   const [a, b] = mem.open, game = mem.game;
   mem.open = [];
+  mem.lock = true;
   if (mem.cards[a] === mem.cards[b]) {
-    mem.found++;
     setTimeout(() => {
       if (game !== mem.game) return;
-      [a, b].forEach(i => $('mgrid').children[i].classList.add('done'));
-      sfx('pick'); memShowFound();
-      if (mem.found === mem.pairs) {
-        memSays(`You found them all, ${nm()}! Hooray! 🎉`, true);
-        memCheer(); confetti($('mem')); setTimeout(() => sfx('show'), 300);
-      } else {
-        memSays(pick(['A match! 💖', 'You found them!', `Great memory, ${nm()}!`, 'Yay! Another pair!']), mem.found === 1);
-        memCheer();
-      }
-    }, 450);
-  } else {
-    mem.lock = true;
-    memSays(pick(['Oops! Try again!', 'Not a match. Keep going!', 'So close!', 'Hmm, where was the other one?']));
-    setTimeout(() => {
-      if (game !== mem.game) return;
-      [a, b].forEach(i => $('mgrid').children[i].classList.remove('up'));
+      mem.found++; mem.score[who === ME ? 0 : 1]++;
+      delete mem.known[a]; delete mem.known[b];
+      [a, b].forEach(i => {
+        const c = memCardEl(i);
+        c.classList.add('done', who === ME ? 'me' : 'doll');
+        c.querySelector('.front').insertAdjacentHTML('beforeend',
+          `<span class="owner"><span class="piece p${who === ME ? 1 : 2}"></span></span>`);
+      });
+      sfx('pick'); memShowScore(); memCheer();
       mem.lock = false;
-    }, 1100);
+      if (mem.found === mem.pairs) return memFinish();
+      if (who === ME) memSays(pick(['A match! Go again! 💖', `Great memory, ${nm()}! Go again!`, 'Yay! You get another turn!']));
+      else { memSays(pick(['I found a pair! My turn again! ⭐', 'Yay, a match for me! Again!'])); memDollTurn(800); }
+    }, 500);
+  } else {
+    if (who === ME) memSays(pick(['Oops! Not a match. My turn!', 'So close! My turn now!']));
+    else memSays(pick(['Oh no, not a match! Your turn!', `Hmm, I missed! Your turn, ${nm()}!`]));
+    setTimeout(() => {
+      if (game !== mem.game) return;
+      [a, b].forEach(i => memCardEl(i).classList.remove('up'));
+      mem.lock = false;
+      if (who === ME) memDollTurn(300);
+      else { memSetTurn(ME); }
+    }, 1300);
   }
+}
+// The doll picks a pair it remembers, or guesses.
+function memDollTurn(delay = 0) {
+  const game = mem.game;
+  memSetTurn(DOLL);
+  mem.lock = true;
+  const down = () => mem.cards.map((_, k) => k).filter(isFaceDown);
+  const knownPair = () => {
+    const seen = {};
+    for (const [k, id] of Object.entries(mem.known)) {
+      if (!isFaceDown(+k)) continue;
+      if (seen[id] !== undefined) return [seen[id], +k];
+      seen[id] = +k;
+    }
+    return null;
+  };
+  const guess = (not) => {
+    const opts = down().filter(k => k !== not);
+    const fresh = opts.filter(k => mem.known[k] === undefined);
+    return pick(fresh.length ? fresh : opts);
+  };
+  setTimeout(() => {
+    if (game !== mem.game) return;
+    $('memOpp').classList.add('think');
+    memSays(pick(['My turn! Hmm… 🤔', 'Let me think… 🤔', 'Ooh, which one? 🤔']));
+    setTimeout(() => {
+      if (game !== mem.game) return;
+      const pair = knownPair();
+      const first = pair ? pair[0] : guess(-1);
+      memReveal(first);
+      setTimeout(() => {
+        if (game !== mem.game) return;
+        let second = pair ? pair[1] : -1;
+        if (second < 0) {
+          const id = mem.cards[first];
+          const match = Object.keys(mem.known).map(Number).find(k => k !== first && mem.known[k] === id && isFaceDown(k));
+          second = match !== undefined ? match : guess(first);
+        }
+        memReveal(second);
+        $('memOpp').classList.remove('think');
+        setTimeout(() => { if (game === mem.game) memResolve(DOLL); }, 400);
+      }, 900);
+    }, 900);
+  }, delay);
+}
+function memFinish() {
+  const [me, doll] = mem.score;
+  memSetTurn(ME);
+  if (me > doll) {
+    memSays(`You won, ${nm()}! ${me} pairs to ${doll}! Hooray! 🎉`, true);
+    confetti($('mem')); setTimeout(() => sfx('show'), 300);
+  } else if (doll > me) {
+    memSays(`I won, ${doll} pairs to ${me}! Good game! Tap 🔄 to play again!`, true);
+  } else {
+    memSays("It's a tie! We're both winners! 💖", true);
+    confetti($('mem'));
+  }
+  memCheer();
+  mem.first = mem.first === ME ? DOLL : ME; // take turns going first
 }
 function openMem() {
   $('picker').hidden = true;
