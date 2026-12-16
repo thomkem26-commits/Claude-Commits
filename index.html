@@ -22,7 +22,7 @@
     margin: 0; height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none;
     font-family: "Chalkboard SE", "Comic Sans MS", "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
   }
-  body { display: flex; flex-direction: column; background: #ffe3f1; color: #8a1f5c; }
+  body { display: flex; flex-direction: column; background: #ffe3f1; color: #8a1f5c; overscroll-behavior: none; }
 
   header {
     display: flex; align-items: center; justify-content: center; gap: 12px;
@@ -213,19 +213,15 @@
   #puz { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; overflow: hidden;
     background: linear-gradient(#bff0ff, #7fd3f3); }
   #puz[hidden] { display: none; }
-  .pzArea { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+  .pzArea { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .pzTray { position: absolute; border-radius: 24px; background: #ffffff40; border: 3px dashed #ffffffcc; }
-  .pzBoard { position: absolute; border-radius: 10px; background: #d9f3ff; box-shadow: 0 8px 0 #2f84c4, 0 16px 30px #0003; }
-  .pzBoard svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 10px; }
-  .pz { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; filter: drop-shadow(0 4px 3px #0004); }
-  .pz .hit { pointer-events: all; cursor: grab; }
-  .pz.drag { filter: drop-shadow(0 12px 10px #0005); }
-  .pz.drag .hit { cursor: grabbing; }
-  .pz.placed { filter: none; }
-  .pz.placed .hit { pointer-events: none; stroke: #ffffff66; }
-  .pz.snap { animation: snapIn .35s ease-out; }
-  .pzArea.complete .pz .hit { stroke: transparent; }
-  @keyframes snapIn { 50% { transform: scale(1.06); } }
+  .pzBoard { position: absolute; border-radius: 10px; background: #d9f3ff; box-shadow: 0 8px 0 #2f84c4, 0 16px 30px #0003; overflow: hidden; }
+  .pzBoard img, .pzBoard svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pzBoard img { opacity: .32; }
+  .pz { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+  .pz.snap { animation: snapFlash .45s ease-out; }
+  @keyframes snapFlash { 0% { filter: brightness(1.45); } 100% { filter: brightness(1); } }
 
   /* Noughts and crosses */
   #ttt { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; overflow: hidden; transition: background .6s; }
@@ -351,13 +347,6 @@
     </div>
   </div>
 </div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ae6ff"/><stop offset="1" stop-color="#1f74c9"/></linearGradient>
-    <linearGradient id="tailGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ec4b6"/><stop offset="1" stop-color="#8e5cf7"/></linearGradient>
-    <symbol id="mermaidScene" viewBox="0 0 500 400"><g id="mermaidArt"></g></symbol>
-  </defs>
-</svg>
 <div id="puz" hidden>
   <div class="c4top">
     <button class="c4btn" id="pzHome" aria-label="Back to dressing up">🏠</button>
@@ -1249,11 +1238,26 @@ function mermaidArt() {
   o += `<g transform="translate(118 12) scale(.88)">${m}</g>`;
   return o;
 }
-document.getElementById('mermaidArt').outerHTML = mermaidArt(); // fill the shared picture
 
 const PZ_C = 5, PZ_R = 4;
-const pz = { level: 0, pieces: [], H: [], V: [], S: 60, bx: 0, by: 0, tray: null, z: 10, placed: 0, open: false };
+const pz = { level: 0, pieces: [], H: [], V: [], S: 60, bx: 0, by: 0, tray: null, z: 10, placed: 0, open: false, drag: null };
 try { if (localStorage.getItem('sparkle-pz-level') === '1') pz.level = 1; } catch {}
+
+// The mermaid picture is turned into a plain image once; every piece is cut from it.
+const PZ_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400" width="1000" height="800"><defs>' +
+  '<linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ae6ff"/><stop offset="1" stop-color="#1f74c9"/></linearGradient>' +
+  '<linearGradient id="tailGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ec4b6"/><stop offset="1" stop-color="#8e5cf7"/></linearGradient>' +
+  '</defs>' + mermaidArt() + '</svg>';
+const PZ_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PZ_SVG);
+let pzImg = null;
+const pzImgReady = new Promise(res => {
+  const im = new Image();
+  im.onload = () => { pzImg = im; res(im); };
+  im.onerror = () => res(null);
+  im.src = PZ_URL;
+});
+const hitCtx = document.createElement('canvas').getContext('2d');
+
 const rnd = () => Math.random() < .5 ? -1 : 1;
 // One side of a piece: straight, or with a knob that sticks out (s = 1) or goes in (s = -1)
 function pzEdge(a, b, s) {
@@ -1268,6 +1272,33 @@ function pzPath(c, r) {
   const left = c ? -pz.V[r][c] : 0, right = c < PZ_C - 1 ? pz.V[r][c + 1] : 0;
   return `M${x},${y}` + pzEdge([x, y], [x + 100, y], top) + pzEdge([x + 100, y], [x + 100, y + 100], right) +
     pzEdge([x + 100, y + 100], [x, y + 100], bottom) + pzEdge([x, y + 100], [x, y], left) + 'Z';
+}
+// Paint one piece onto its own little canvas: shadow, picture, white edge.
+function pzPaint(p) {
+  const cv = p.el, dpr = Math.min(2, window.devicePixelRatio || 1);
+  const px = Math.max(8, Math.round(1.6 * pz.S * dpr));
+  if (cv.width !== px) { cv.width = px; cv.height = px; }
+  cv.style.width = cv.style.height = 1.6 * pz.S + 'px';
+  const ctx = cv.getContext('2d'), k = px / 160;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, px, px);
+  ctx.setTransform(k, 0, 0, k, -(p.c * 100 - 30) * k, -(p.r * 100 - 30) * k);
+  if (!p.placed) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 7 * k; ctx.shadowOffsetY = 4 * k;
+    ctx.fillStyle = '#5fa8d8'; ctx.fill(p.path);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.clip(p.path);
+  if (pzImg) ctx.drawImage(pzImg, 0, 0, 500, 400);
+  else { ctx.fillStyle = '#7fd3f3'; ctx.fillRect(0, 0, 500, 400); }
+  ctx.restore();
+  if (!$('pzArea').classList.contains('complete')) {
+    ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    ctx.strokeStyle = p.placed ? 'rgba(255,255,255,.45)' : 'rgba(255,255,255,.9)';
+    ctx.stroke(p.path);
+  }
 }
 function pzLayout() {
   const a = $('pzArea'), W = a.clientWidth, H = a.clientHeight;
@@ -1301,9 +1332,9 @@ function pzScatter() {
   });
 }
 function pzPos(p) {
-  const S = pz.S;
   if (p.placed) { p.x = pz.bx + p.c - .3; p.y = pz.by + p.r - .3; }
-  Object.assign(p.el.style, { left: p.x * S + 'px', top: p.y * S + 'px', width: 1.6 * S + 'px', height: 1.6 * S + 'px' });
+  p.el.style.transform = `translate3d(${(p.x * pz.S).toFixed(1)}px, ${(p.y * pz.S).toFixed(1)}px, 0)`;
+  p.el.style.zIndex = p.placed ? 1 : p.z;
 }
 function pzShowLevels() { document.querySelectorAll('.zlvl').forEach(b => b.classList.toggle('on', +b.dataset.l === pz.level)); }
 function pzCount() { $('pzCount').textContent = `🧩 ${pz.placed} / ${PZ_C * PZ_R}`; }
@@ -1318,83 +1349,115 @@ function pzToast(text) {
 function pzNew() {
   pz.H = Array.from({ length: PZ_R }, () => Array.from({ length: PZ_C }, rnd));
   pz.V = Array.from({ length: PZ_R }, () => Array.from({ length: PZ_C }, rnd));
-  pz.placed = 0;
+  pz.placed = 0; pz.drag = null;
   const a = $('pzArea');
   a.classList.remove('complete');
   const outlines = [];
   for (let r = 0; r < PZ_R; r++) for (let c = 0; c < PZ_C; c++) outlines.push(pzPath(c, r));
-  a.innerHTML = `<div class="pzTray"></div><div class="pzBoard"><svg viewBox="0 0 500 400" aria-hidden="true">` +
-    (pz.level ? '' : `<use href="#mermaidScene" width="500" height="400" opacity=".3"/>`) +
-    `<path d="${outlines.join(' ')}" fill="none" stroke="#5fa8d8" stroke-width="2.5" stroke-dasharray="7 6" opacity=".7"/></svg></div>`;
+  a.innerHTML = `<div class="pzTray"></div><div class="pzBoard">` +
+    (pz.level ? '' : `<img src="${PZ_URL}" alt="" draggable="false">`) +
+    `<svg viewBox="0 0 500 400" aria-hidden="true"><path d="${outlines.join(' ')}" fill="none" stroke="#5fa8d8" ` +
+    `stroke-width="2.5" stroke-dasharray="7 6" opacity=".7"/></svg></div>`;
   pz.pieces = [];
   for (let r = 0; r < PZ_R; r++) for (let c = 0; c < PZ_C; c++) {
-    const i = r * PZ_C + c, d = pzPath(c, r);
-    const NS = 'http://www.w3.org/2000/svg', el = document.createElementNS(NS, 'svg');
-    el.setAttribute('class', 'pz');
-    el.setAttribute('viewBox', `${c * 100 - 30} ${r * 100 - 30} 160 160`);
-    el.innerHTML = `<clipPath id="pzc${i}"><path d="${d}"/></clipPath>` +
-      `<g clip-path="url(#pzc${i})"><use href="#mermaidScene" width="500" height="400"/></g>` +
-      `<path class="hit" d="${d}" fill="transparent" stroke="#ffffffdd" stroke-width="2.5" stroke-linejoin="round"/>`;
-    const p = { c, r, x: 0, y: 0, placed: false, el };
-    el.addEventListener('pointerdown', e => pzDrag(e, p));
+    const el = document.createElement('canvas');
+    el.className = 'pz';
+    const p = { c, r, x: 0, y: 0, z: ++pz.z, placed: false, el, path: new Path2D(pzPath(c, r)) };
     a.append(el);
     pz.pieces.push(p);
   }
   pz.pieces.sort(() => Math.random() - .5);
-  pzLayout(); pzScatter(); pzCount(); pzShowLevels();
+  pz.pieces.forEach(p => p.z = ++pz.z);
+  pzLayout(); pz.pieces.forEach(pzPaint); pzScatter(); pzCount(); pzShowLevels();
 }
-function pzDrag(e, p) {
-  if (p.placed) return;
+// Which loose piece is under this point? Top piece first, with a little extra room for small fingers.
+function pzLocal(e) {
+  const r = $('pzArea').getBoundingClientRect();
+  return { x: (e.clientX - r.left) / pz.S, y: (e.clientY - r.top) / pz.S };
+}
+function pzPieceAt(pt) {
+  hitCtx.setTransform(1, 0, 0, 1, 0, 0);
+  hitCtx.lineWidth = 26;
+  const loose = pz.pieces.filter(p => !p.placed).sort((a, b) => b.z - a.z);
+  for (const strict of [true, false]) {
+    for (const p of loose) {
+      const u = p.c * 100 - 30 + (pt.x - p.x) * 100, v = p.r * 100 - 30 + (pt.y - p.y) * 100;
+      if (u < p.c * 100 - 30 || v < p.r * 100 - 30 || u > p.c * 100 + 130 || v > p.r * 100 + 130) continue;
+      if (hitCtx.isPointInPath(p.path, u, v) || (!strict && hitCtx.isPointInStroke(p.path, u, v))) return p;
+    }
+  }
+  return null;
+}
+let pzFrame = 0;
+function pzMoveTo(pt) {
+  const d = pz.drag, a = $('pzArea');
+  d.p.x = Math.min(a.clientWidth / pz.S - 1.3, Math.max(-.3, pt.x - d.dx));
+  d.p.y = Math.min(a.clientHeight / pz.S - 1.3, Math.max(-.3, pt.y - d.dy));
+  if (!pzFrame) pzFrame = requestAnimationFrame(() => { pzFrame = 0; if (pz.drag) pzPos(pz.drag.p); });
+}
+function pzDown(e) {
+  if (pz.drag || $('pzArea').classList.contains('complete')) return;
+  const pt = pzLocal(e), p = pzPieceAt(pt);
+  if (!p) return;
   e.preventDefault();
-  const el = p.el, sx = e.clientX, sy = e.clientY, ox = p.x, oy = p.y;
-  try { el.setPointerCapture(e.pointerId); } catch {}
-  el.style.zIndex = ++pz.z;
-  el.classList.add('drag');
-  const a = $('pzArea'), maxX = a.clientWidth / pz.S - 1.3, maxY = a.clientHeight / pz.S - 1.3;
-  const move = ev => {
-    p.x = Math.min(maxX, Math.max(-.3, ox + (ev.clientX - sx) / pz.S));
-    p.y = Math.min(maxY, Math.max(-.3, oy + (ev.clientY - sy) / pz.S));
-    pzPos(p);
-  };
-  const up = () => {
-    el.removeEventListener('pointermove', move);
-    el.removeEventListener('pointerup', up);
-    el.removeEventListener('pointercancel', up);
-    el.classList.remove('drag');
-    pzDrop(p);
-  };
-  el.addEventListener('pointermove', move);
-  el.addEventListener('pointerup', up);
-  el.addEventListener('pointercancel', up);
+  try { $('pzArea').setPointerCapture(e.pointerId); } catch {}
+  p.z = ++pz.z;
+  pz.drag = { p, id: e.pointerId, dx: pt.x - p.x, dy: pt.y - p.y };
+  pzPos(p);
+}
+function pzMove(e) {
+  if (!pz.drag || e.pointerId !== pz.drag.id) return;
+  e.preventDefault();
+  pzMoveTo(pzLocal(e));
+}
+function pzUp(e) {
+  if (!pz.drag || e.pointerId !== pz.drag.id) return;
+  if (e.type === 'pointerup') pzMoveTo(pzLocal(e));
+  const p = pz.drag.p;
+  pz.drag = null;
+  pzPos(p);
+  pzDrop(p);
 }
 function pzDrop(p) {
   const tx = pz.bx + p.c - .3, ty = pz.by + p.r - .3;
   const near = Math.hypot(p.x - tx, p.y - ty) < (pz.level ? .32 : .45);
   if (!near) { sfx('tab'); return; }
   p.placed = true; pz.placed++;
-  pzPos(p);
-  p.el.style.zIndex = 1;
-  p.el.classList.add('placed', 'snap');
+  pzPos(p); pzPaint(p);
+  p.el.classList.remove('snap'); void p.el.offsetWidth; p.el.classList.add('snap');
   sfx('pick'); pzCount();
   const total = PZ_C * PZ_R;
   if (pz.placed === total) {
     $('pzArea').classList.add('complete');
+    pz.pieces.forEach(pzPaint);
     const text = `You did it, ${nm()}! What a beautiful mermaid!`;
     pzToast(`🧜‍♀️ ${text} 🎉`); say(text);
     confetti($('puz')); setTimeout(() => sfx('show'), 300);
   } else if (pz.placed === 10) { pzToast('Halfway there! 💖'); say('Halfway there!'); }
   else if (pz.placed === 15) { pzToast('Only 5 more! ⭐'); say('Only five more!'); }
 }
-function openPz() {
+{
+  const area = $('pzArea');
+  area.addEventListener('pointerdown', pzDown);
+  area.addEventListener('pointermove', pzMove);
+  area.addEventListener('pointerup', pzUp);
+  area.addEventListener('pointercancel', pzUp);
+  area.addEventListener('lostpointercapture', pzUp);
+  // stop the page from scrolling or zooming while a finger is on the puzzle
+  area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  area.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+}
+async function openPz() {
   $('picker').hidden = true;
   $('puz').hidden = false;
   pz.open = true;
+  await pzImgReady;
   pzNew();
   const first = `Let's make a mermaid picture, ${nm()}! Drag the pieces onto the board!`;
   pzToast('🧜‍♀️ Drag the pieces onto the board!'); say(first);
 }
 $('pzHome').onclick = () => {
-  pz.open = false;
+  pz.open = false; pz.drag = null;
   try { speechSynthesis.cancel(); } catch {}
   $('puz').hidden = true;
 };
@@ -1408,10 +1471,13 @@ let pzResizeTimer;
 addEventListener('resize', () => {
   if (!pz.open) return;
   clearTimeout(pzResizeTimer);
-  pzResizeTimer = setTimeout(() => { pzLayout(); pz.pieces.filter(p => p.placed).forEach(pzPos); pzScatter(); }, 150);
+  pzResizeTimer = setTimeout(() => {
+    pz.drag = null;
+    pzLayout(); pz.pieces.forEach(pzPaint);
+    pz.pieces.filter(p => p.placed).forEach(pzPos); pzScatter();
+  }, 150);
 });
-$('pzpic').innerHTML = `<svg viewBox="40 0 400 400" aria-hidden="true"><use href="#mermaidScene" width="500" height="400"/>` +
-  `<path d="M140,0 V400 M240,0 V400 M340,0 V400 M40,100 H440 M40,200 H440 M40,300 H440" stroke="#fff" stroke-width="5" opacity=".8"/></svg>`;
+$('pzpic').innerHTML = `<img src="${PZ_URL}" alt="" draggable="false" style="width:125%;height:100%;object-fit:cover;margin-left:-12.5%;display:block">`;
 $('tttpic').innerHTML = [1, 0, 2, 0, 1, 2, 2, 0, 1].map(p => `<span>${p ? `<span class="piece p${p}"></span>` : ''}</span>`).join('');
 
 // ---------- Noughts and crosses against your doll ----------
