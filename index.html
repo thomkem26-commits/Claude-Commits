@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff5fa8">
 <meta name="apple-mobile-web-app-title" content="Sparkle Style">
-<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a menu of games: four-in-a-row (Connect 4 style) against the doll you dressed, a memory card matching game with original princess characters, or noughts and crosses (tic-tac-toe), all played against the doll. Bright pink and purple, little reading needed.">
+<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a menu of games: four-in-a-row (Connect 4 style) against the doll you dressed, a memory card matching game with original princess characters, noughts and crosses (tic-tac-toe), all played against the doll, or a 20-piece mermaid jigsaw puzzle. Bright pink and purple, little reading needed.">
 <style>
 /* VOICE: playful, sparkly, made for a 5-year-old — no reading needed
    IDEA: a toy dress-up studio / doll wardrobe
@@ -116,7 +116,7 @@
     margin-top: 14px; font: inherit; font-size: 17px; color: #a0457a; background: none;
     border: none; text-decoration: underline; cursor: pointer; padding: 8px;
   }
-  #hello {
+  #hello, .toast {
     position: absolute; left: 50%; top: 6%; z-index: 6; transform: translateX(-50%);
     background: #fff; color: #c2185b; border-radius: 26px; padding: 12px 26px; white-space: nowrap;
     font-size: clamp(24px, 5vmin, 44px); font-weight: bold; box-shadow: 0 6px 0 #ff8cc2;
@@ -183,10 +183,10 @@
   /* Game menu */
   #picker { position: fixed; inset: 0; z-index: 16; display: grid; place-items: center; padding: 20px; background: #ffd6eacc; }
   #picker[hidden] { display: none; }
-  .pickCard { position: relative; width: min(620px, 100%); background: #fff; border-radius: 32px; padding: 26px 20px 22px;
+  .pickCard { position: relative; width: min(760px, 100%); background: #fff; border-radius: 32px; padding: 26px 20px 22px;
     text-align: center; box-shadow: 0 10px 0 #ff8cc2, 0 18px 40px #c2185b33; }
   .pickCard h2 { margin: 0 0 18px; font-size: clamp(24px, 5vw, 34px); color: #c2185b; }
-  .pickRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .pickRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
   .pickBtn { font: inherit; border: none; border-radius: 26px; padding: 16px 10px 14px; cursor: pointer; color: #fff;
     font-size: clamp(18px, 3.6vw, 24px); font-weight: bold; box-shadow: 0 6px 0 #0002; display: grid; gap: 10px; justify-items: center; }
   .pickBtn:active { transform: translateY(3px); box-shadow: 0 3px 0 #0002; }
@@ -205,6 +205,27 @@
   .pickPic.mempic svg { width: 100%; height: 100%; }
   .closeX { position: absolute; top: 10px; right: 10px; width: 48px; height: 48px; border: none; border-radius: 50%;
     background: #ffe3f1; font-size: 24px; cursor: pointer; color: #c2185b; }
+
+  /* Mermaid jigsaw puzzle */
+  #pickPz { background: linear-gradient(135deg, #5fe0c8, #2e9fd8); }
+  .pickPic.pzpic { display: block; border-radius: 16%; overflow: hidden; border: 3px solid #fff; }
+  .pickPic.pzpic svg { width: 100%; height: 100%; display: block; }
+  #puz { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; overflow: hidden;
+    background: linear-gradient(#bff0ff, #7fd3f3); }
+  #puz[hidden] { display: none; }
+  .pzArea { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+  .pzTray { position: absolute; border-radius: 24px; background: #ffffff40; border: 3px dashed #ffffffcc; }
+  .pzBoard { position: absolute; border-radius: 10px; background: #d9f3ff; box-shadow: 0 8px 0 #2f84c4, 0 16px 30px #0003; }
+  .pzBoard svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 10px; }
+  .pz { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; filter: drop-shadow(0 4px 3px #0004); }
+  .pz .hit { pointer-events: all; cursor: grab; }
+  .pz.drag { filter: drop-shadow(0 12px 10px #0005); }
+  .pz.drag .hit { cursor: grabbing; }
+  .pz.placed { filter: none; }
+  .pz.placed .hit { pointer-events: none; stroke: #ffffff66; }
+  .pz.snap { animation: snapIn .35s ease-out; }
+  .pzArea.complete .pz .hit { stroke: transparent; }
+  @keyframes snapIn { 50% { transform: scale(1.06); } }
 
   /* Noughts and crosses */
   #ttt { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; overflow: hidden; transition: background .6s; }
@@ -326,8 +347,28 @@
       <button class="pickBtn" id="pickC4"><span class="pickPic c4pic" id="c4pic"></span>Four in a row</button>
       <button class="pickBtn" id="pickMem"><span class="pickPic mempic" id="mempic"></span>Memory cards</button>
       <button class="pickBtn" id="pickTtt"><span class="pickPic tttpic" id="tttpic"></span>Noughts &amp; crosses</button>
+      <button class="pickBtn" id="pickPz"><span class="pickPic pzpic" id="pzpic"></span>Mermaid puzzle</button>
     </div>
   </div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ae6ff"/><stop offset="1" stop-color="#1f74c9"/></linearGradient>
+    <linearGradient id="tailGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ec4b6"/><stop offset="1" stop-color="#8e5cf7"/></linearGradient>
+    <symbol id="mermaidScene" viewBox="0 0 500 400"><g id="mermaidArt"></g></symbol>
+  </defs>
+</svg>
+<div id="puz" hidden>
+  <div class="c4top">
+    <button class="c4btn" id="pzHome" aria-label="Back to dressing up">🏠</button>
+    <div class="score" id="pzCount" aria-live="polite">🧩 0 / 20</div>
+    <div class="levels">
+      <button class="c4btn zlvl" data-l="0" aria-label="Easy, with picture guide">🐣</button>
+      <button class="c4btn zlvl" data-l="1" aria-label="Harder, no picture guide">🦄</button>
+    </div>
+    <button class="c4btn" id="pzNew" aria-label="New puzzle">🔄</button>
+  </div>
+  <div class="pzArea" id="pzArea"></div>
 </div>
 <div id="ttt" hidden>
   <div class="c4top">
@@ -1162,6 +1203,215 @@ $('picker').onclick = e => { if (e.target.id === 'picker') $('picker').hidden = 
 $('pickC4').onclick = openC4;
 $('pickMem').onclick = openMem;
 $('pickTtt').onclick = openTtt;
+$('pickPz').onclick = openPz;
+
+// ---------- Mermaid jigsaw puzzle (an original mermaid in the game's own style) ----------
+function fish(x, y, col, flip, size = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${flip * size} ${size})">` +
+    `<path d="M-18,0 L-34,-12 L-34,12 Z" fill="${col}" stroke="${shade(col, -.25)}" stroke-width="2" stroke-linejoin="round"/>` +
+    `<ellipse cx="0" cy="0" rx="22" ry="13" fill="${col}" stroke="${shade(col, -.25)}" stroke-width="2"/>` +
+    `<path d="M-4,-12 Q2,0 -4,12" stroke="#fff" stroke-width="4" fill="none" opacity=".7"/>` +
+    `<circle cx="11" cy="-3" r="3.4" fill="#2a1840"/><circle cx="12" cy="-4" r="1.2" fill="#fff"/></g>`;
+}
+function mermaidArt() {
+  const skin = '#f6c9a3', hair = { style: 'long', color: '#b18cff' };
+  let o = `<rect width="500" height="400" fill="url(#seaGrad)"/>`;
+  o += [[40, 110], [190, 250], [330, 400]].map(([a, b]) =>
+    `<path d="M${a},0 L${a + 50},0 L${b - 60},400 L${b - 140},400 Z" fill="#fff" opacity=".09"/>`).join('');
+  o += `<path d="M0,352 Q80,330 160,350 T330,346 T500,350 L500,400 L0,400 Z" fill="#f3d9a4"/>`;
+  o += `<path d="M0,372 Q90,356 180,372 T360,368 T500,372 L500,400 L0,400 Z" fill="#e8c789"/>`;
+  o += [[28, 400, '#3cb371'], [52, 400, '#2e9e5f'], [470, 400, '#3cb371']].map(([x, y, c]) =>
+    `<path d="M${x},${y} Q${x - 22},${y - 50} ${x + 4},${y - 100} Q${x + 26},${y - 150} ${x},${y - 200}" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round"/>`).join('');
+  o += `<path d="M430,372 L430,300 M430,334 L452,302 M430,322 L408,290 M452,302 L462,284 M408,290 L398,270" stroke="#ff7fae" stroke-width="10" fill="none" stroke-linecap="round"/>`;
+  o += `<path d="M96,370 L96,318 M96,342 L114,318 M96,334 L80,312" stroke="#ff9f43" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+  o += fish(92, 120, '#ffd23f', 1) + fish(412, 176, '#ff8c69', -1) + fish(380, 64, '#7fd8ff', 1, .7);
+  o += `<path d="${star(160, 378, 14)}" fill="#ff9f43" stroke="#e07b1c" stroke-width="2" stroke-linejoin="round"/>`;
+  o += `<path d="${star(352, 384, 10)}" fill="#ff7fae" stroke="#e0559b" stroke-width="2" stroke-linejoin="round"/>`;
+  o += [[310, 92, 7], [322, 64, 5], [330, 40, 8], [140, 60, 6], [150, 36, 4], [460, 120, 6]].map(([x, y, r]) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="2" opacity=".85"/>`).join('');
+  o += `<ellipse cx="250" cy="372" rx="118" ry="36" fill="#8c7fb0"/><ellipse cx="240" cy="360" rx="96" ry="22" fill="#a79bd0"/>`;
+  // the mermaid, drawn in the doll's own coordinates
+  let m = hairBack(hair);
+  m += `<path d="M127,250 C116,322 140,372 192,388 C224,398 248,392 264,380 L270,374 C244,372 218,366 198,354 C170,338 168,300 173,250 Z" fill="url(#tailGrad)" stroke="#6a3fc9" stroke-width="2"/>`;
+  m += [[140, 282], [152, 304], [160, 326], [174, 344], [192, 358], [214, 368], [238, 374]]
+    .map(([x, y]) => `<path d="M${x - 7},${y} Q${x},${y + 7} ${x + 7},${y}" stroke="#fff" stroke-width="2.5" fill="none" opacity=".45"/>`).join('');
+  m += `<path d="M264,380 C286,350 312,344 322,352 C308,366 298,372 292,380 C304,388 316,398 322,412 C302,414 282,404 264,384 Z" fill="#c8a8ff" stroke="#6a3fc9" stroke-width="2" stroke-linejoin="round"/>`;
+  m += `<rect x="141" y="146" width="18" height="36" rx="6" fill="${skin}"/>`;
+  m += `<path d="M122,180 Q150,172 178,180 L173,252 Q150,260 127,252 Z" fill="${skin}"/>`;
+  m += `<path d="M126,248 Q150,258 174,248" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="0.1 9"/>`;
+  m += [[138, 212], [162, 212]].map(([x, y]) =>
+    `<path d="M${x - 12},${y} Q${x},${y - 26} ${x + 12},${y} Z" fill="#ff8fb8" stroke="#e0559b" stroke-width="2" stroke-linejoin="round"/>` +
+    `<path d="M${x},${y} L${x},${y - 16} M${x - 6},${y} L${x - 4},${y - 13} M${x + 6},${y} L${x + 4},${y - 13}" stroke="#e0559b" stroke-width="1.5"/>`).join('');
+  m += `<path d="M124,188 Q102,232 94,276 M176,188 Q204,170 214,140" stroke="${skin}" stroke-width="15" stroke-linecap="round" fill="none"/>`;
+  m += `<circle cx="94" cy="280" r="9" fill="${skin}"/><circle cx="215" cy="135" r="9.5" fill="${skin}"/>`;
+  m += head(skin) + hairFront(hair);
+  m += `<path d="${star(112, 78, 11)}" fill="#ff9f43" stroke="#e07b1c" stroke-width="2" stroke-linejoin="round"/>`;
+  o += `<g transform="translate(118 12) scale(.88)">${m}</g>`;
+  return o;
+}
+document.getElementById('mermaidArt').outerHTML = mermaidArt(); // fill the shared picture
+
+const PZ_C = 5, PZ_R = 4;
+const pz = { level: 0, pieces: [], H: [], V: [], S: 60, bx: 0, by: 0, tray: null, z: 10, placed: 0, open: false };
+try { if (localStorage.getItem('sparkle-pz-level') === '1') pz.level = 1; } catch {}
+const rnd = () => Math.random() < .5 ? -1 : 1;
+// One side of a piece: straight, or with a knob that sticks out (s = 1) or goes in (s = -1)
+function pzEdge(a, b, s) {
+  if (!s) return ` L${b[0]},${b[1]}`;
+  const dx = (b[0] - a[0]) / 100, dy = (b[1] - a[1]) / 100, ox = dy, oy = -dx;
+  const P = (u, v) => `${(a[0] + dx * u + ox * v * s).toFixed(1)},${(a[1] + dy * u + oy * v * s).toFixed(1)}`;
+  return ` L${P(38, 0)} C${P(31, 14)} ${P(35, 27)} ${P(50, 27)} C${P(65, 27)} ${P(69, 14)} ${P(62, 0)} L${P(100, 0)}`;
+}
+function pzPath(c, r) {
+  const x = c * 100, y = r * 100;
+  const top = r ? -pz.H[r][c] : 0, bottom = r < PZ_R - 1 ? pz.H[r + 1][c] : 0;
+  const left = c ? -pz.V[r][c] : 0, right = c < PZ_C - 1 ? pz.V[r][c + 1] : 0;
+  return `M${x},${y}` + pzEdge([x, y], [x + 100, y], top) + pzEdge([x + 100, y], [x + 100, y + 100], right) +
+    pzEdge([x + 100, y + 100], [x, y + 100], bottom) + pzEdge([x, y + 100], [x, y], left) + 'Z';
+}
+function pzLayout() {
+  const a = $('pzArea'), W = a.clientWidth, H = a.clientHeight;
+  const portrait = H > W * 1.05;
+  let S, tray;
+  if (portrait) {
+    S = Math.min((W - 24) / 5.7, (H - 24) / 9.3);
+    pz.bx = (W / S - 5) / 2; pz.by = .45;
+    const ty = pz.by + 4 + .5;
+    tray = { x: .15, y: ty, w: W / S - .3, h: H / S - ty - .15 };
+  } else {
+    S = Math.min((W - 24) / 10.2, (H - 24) / 4.7);
+    const total = 5 + .6 + 4.4;
+    pz.bx = (W / S - total) / 2; pz.by = (H / S - 4) / 2;
+    tray = { x: pz.bx + 5.6, y: pz.by - .3, w: 4.4, h: 4.6 };
+  }
+  pz.S = S; pz.tray = tray;
+  const board = a.querySelector('.pzBoard'), tr = a.querySelector('.pzTray');
+  Object.assign(board.style, { left: pz.bx * S + 'px', top: pz.by * S + 'px', width: 5 * S + 'px', height: 4 * S + 'px' });
+  Object.assign(tr.style, { left: tray.x * S + 'px', top: tray.y * S + 'px', width: tray.w * S + 'px', height: tray.h * S + 'px' });
+}
+// Spread the loose pieces over the tray in a loose, jumbled grid
+function pzScatter() {
+  const t = pz.tray, loose = pz.pieces.filter(p => !p.placed);
+  const cols = Math.max(1, Math.floor((t.w - .6) / 1.02)), rows = Math.ceil(loose.length / cols) || 1;
+  const dx = cols > 1 ? (t.w - 1.6) / (cols - 1) : 0, dy = rows > 1 ? (t.h - 1.6) / (rows - 1) : 0;
+  loose.forEach((p, i) => {
+    p.x = t.x + (i % cols) * dx + (Math.random() - .5) * .12;
+    p.y = t.y + Math.floor(i / cols) * dy + (Math.random() - .5) * .12;
+    pzPos(p);
+  });
+}
+function pzPos(p) {
+  const S = pz.S;
+  if (p.placed) { p.x = pz.bx + p.c - .3; p.y = pz.by + p.r - .3; }
+  Object.assign(p.el.style, { left: p.x * S + 'px', top: p.y * S + 'px', width: 1.6 * S + 'px', height: 1.6 * S + 'px' });
+}
+function pzShowLevels() { document.querySelectorAll('.zlvl').forEach(b => b.classList.toggle('on', +b.dataset.l === pz.level)); }
+function pzCount() { $('pzCount').textContent = `🧩 ${pz.placed} / ${PZ_C * PZ_R}`; }
+function pzToast(text) {
+  $('puz').querySelector('.toast')?.remove();
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = text;
+  Object.assign(el.style, { top: '76px', whiteSpace: 'normal', textAlign: 'center', width: 'max-content', maxWidth: '92%' });
+  $('puz').append(el);
+  setTimeout(() => el.remove(), 3700);
+}
+function pzNew() {
+  pz.H = Array.from({ length: PZ_R }, () => Array.from({ length: PZ_C }, rnd));
+  pz.V = Array.from({ length: PZ_R }, () => Array.from({ length: PZ_C }, rnd));
+  pz.placed = 0;
+  const a = $('pzArea');
+  a.classList.remove('complete');
+  const outlines = [];
+  for (let r = 0; r < PZ_R; r++) for (let c = 0; c < PZ_C; c++) outlines.push(pzPath(c, r));
+  a.innerHTML = `<div class="pzTray"></div><div class="pzBoard"><svg viewBox="0 0 500 400" aria-hidden="true">` +
+    (pz.level ? '' : `<use href="#mermaidScene" width="500" height="400" opacity=".3"/>`) +
+    `<path d="${outlines.join(' ')}" fill="none" stroke="#5fa8d8" stroke-width="2.5" stroke-dasharray="7 6" opacity=".7"/></svg></div>`;
+  pz.pieces = [];
+  for (let r = 0; r < PZ_R; r++) for (let c = 0; c < PZ_C; c++) {
+    const i = r * PZ_C + c, d = pzPath(c, r);
+    const NS = 'http://www.w3.org/2000/svg', el = document.createElementNS(NS, 'svg');
+    el.setAttribute('class', 'pz');
+    el.setAttribute('viewBox', `${c * 100 - 30} ${r * 100 - 30} 160 160`);
+    el.innerHTML = `<clipPath id="pzc${i}"><path d="${d}"/></clipPath>` +
+      `<g clip-path="url(#pzc${i})"><use href="#mermaidScene" width="500" height="400"/></g>` +
+      `<path class="hit" d="${d}" fill="transparent" stroke="#ffffffdd" stroke-width="2.5" stroke-linejoin="round"/>`;
+    const p = { c, r, x: 0, y: 0, placed: false, el };
+    el.addEventListener('pointerdown', e => pzDrag(e, p));
+    a.append(el);
+    pz.pieces.push(p);
+  }
+  pz.pieces.sort(() => Math.random() - .5);
+  pzLayout(); pzScatter(); pzCount(); pzShowLevels();
+}
+function pzDrag(e, p) {
+  if (p.placed) return;
+  e.preventDefault();
+  const el = p.el, sx = e.clientX, sy = e.clientY, ox = p.x, oy = p.y;
+  try { el.setPointerCapture(e.pointerId); } catch {}
+  el.style.zIndex = ++pz.z;
+  el.classList.add('drag');
+  const a = $('pzArea'), maxX = a.clientWidth / pz.S - 1.3, maxY = a.clientHeight / pz.S - 1.3;
+  const move = ev => {
+    p.x = Math.min(maxX, Math.max(-.3, ox + (ev.clientX - sx) / pz.S));
+    p.y = Math.min(maxY, Math.max(-.3, oy + (ev.clientY - sy) / pz.S));
+    pzPos(p);
+  };
+  const up = () => {
+    el.removeEventListener('pointermove', move);
+    el.removeEventListener('pointerup', up);
+    el.removeEventListener('pointercancel', up);
+    el.classList.remove('drag');
+    pzDrop(p);
+  };
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+}
+function pzDrop(p) {
+  const tx = pz.bx + p.c - .3, ty = pz.by + p.r - .3;
+  const near = Math.hypot(p.x - tx, p.y - ty) < (pz.level ? .32 : .45);
+  if (!near) { sfx('tab'); return; }
+  p.placed = true; pz.placed++;
+  pzPos(p);
+  p.el.style.zIndex = 1;
+  p.el.classList.add('placed', 'snap');
+  sfx('pick'); pzCount();
+  const total = PZ_C * PZ_R;
+  if (pz.placed === total) {
+    $('pzArea').classList.add('complete');
+    const text = `You did it, ${nm()}! What a beautiful mermaid!`;
+    pzToast(`🧜‍♀️ ${text} 🎉`); say(text);
+    confetti($('puz')); setTimeout(() => sfx('show'), 300);
+  } else if (pz.placed === 10) { pzToast('Halfway there! 💖'); say('Halfway there!'); }
+  else if (pz.placed === 15) { pzToast('Only 5 more! ⭐'); say('Only five more!'); }
+}
+function openPz() {
+  $('picker').hidden = true;
+  $('puz').hidden = false;
+  pz.open = true;
+  pzNew();
+  const first = `Let's make a mermaid picture, ${nm()}! Drag the pieces onto the board!`;
+  pzToast('🧜‍♀️ Drag the pieces onto the board!'); say(first);
+}
+$('pzHome').onclick = () => {
+  pz.open = false;
+  try { speechSynthesis.cancel(); } catch {}
+  $('puz').hidden = true;
+};
+$('pzNew').onclick = () => { sfx('tab'); pzNew(); };
+document.querySelectorAll('.zlvl').forEach(b => b.onclick = () => {
+  pz.level = +b.dataset.l;
+  try { localStorage.setItem('sparkle-pz-level', String(pz.level)); } catch {}
+  sfx('tab'); pzNew();
+});
+let pzResizeTimer;
+addEventListener('resize', () => {
+  if (!pz.open) return;
+  clearTimeout(pzResizeTimer);
+  pzResizeTimer = setTimeout(() => { pzLayout(); pz.pieces.filter(p => p.placed).forEach(pzPos); pzScatter(); }, 150);
+});
+$('pzpic').innerHTML = `<svg viewBox="40 0 400 400" aria-hidden="true"><use href="#mermaidScene" width="500" height="400"/>` +
+  `<path d="M140,0 V400 M240,0 V400 M340,0 V400 M40,100 H440 M40,200 H440 M40,300 H440" stroke="#fff" stroke-width="5" opacity=".8"/></svg>`;
 $('tttpic').innerHTML = [1, 0, 2, 0, 1, 2, 2, 0, 1].map(p => `<span>${p ? `<span class="piece p${p}"></span>` : ''}</span>`).join('');
 
 // ---------- Noughts and crosses against your doll ----------
