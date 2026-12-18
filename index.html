@@ -1205,7 +1205,7 @@ document.querySelectorAll('.lvl').forEach(b => b.onclick = () => {
 });
 
 // ---------- Game menu ----------
-$('play').onclick = () => { sfx('tab'); $('picker').hidden = false; };
+$('play').onclick = () => { sfx('tab'); pzThumb(); $('picker').hidden = false; };
 $('pickClose').onclick = () => { $('picker').hidden = true; };
 $('picker').onclick = e => { if (e.target.id === 'picker') $('picker').hidden = true; };
 $('pickC4').onclick = openC4;
@@ -1324,17 +1324,17 @@ function myDollArt() {
   return o;
 }
 const PZ_PICS = [
+  { id: 'doll', name: 'My doll', done: "It's your doll! Hooray!", art: myDollArt },
   { id: 'mermaid', name: 'Mermaid', done: 'What a beautiful mermaid!', art: () =>
     '<defs><linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ae6ff"/><stop offset="1" stop-color="#1f74c9"/></linearGradient>' +
     '<linearGradient id="tailGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ec4b6"/><stop offset="1" stop-color="#8e5cf7"/></linearGradient></defs>' + mermaidArt() },
   { id: 'unicorn', name: 'Unicorn', done: 'What a magical unicorn!', art: unicornArt },
   { id: 'castle', name: 'Castle', done: 'What a sparkly castle!', art: castleArt },
-  { id: 'doll', name: 'My doll', done: "It's your doll! Hooray!", art: myDollArt },
 ];
 const picUrl = pic => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400" width="1000" height="800">' + pic.art() + '</svg>');
 let PZ_URL = '', pzImg = null;
-pz.pic = 'mermaid';
+pz.pic = 'doll';
 try { const sv = localStorage.getItem('sparkle-pz-pic'); if (PZ_PICS.some(x => x.id === sv)) pz.pic = sv; } catch {}
 const pzPicInfo = () => PZ_PICS.find(x => x.id === pz.pic) || PZ_PICS[0];
 // Turn the chosen picture into an image (the doll picture is redrawn every time, so it is always her latest doll)
@@ -1558,10 +1558,20 @@ async function openPz() {
   $('picker').hidden = true;
   $('puz').hidden = false;
   pz.open = true;
+  // A new doll look since the last puzzle? Then the puzzle becomes her doll.
+  const look = JSON.stringify(state);
+  let last = null; try { last = localStorage.getItem('sparkle-pz-look'); } catch {}
+  const newDoll = look !== last;
+  if (newDoll) { pz.pic = 'doll'; try { localStorage.setItem('sparkle-pz-look', look); localStorage.setItem('sparkle-pz-pic', 'doll'); } catch {} }
   await pzLoadPic();
   pzNew();
-  pzShowPicker();
-  say(`Pick a picture, ${nm()}!`);
+  if (newDoll) {
+    pzToast('🧩 Your doll is the puzzle! 🖼️ for other pictures');
+    say(`Let's make a puzzle of your doll, ${nm()}! Drag the pieces onto the board!`);
+  } else {
+    pzShowPicker();
+    say(`Pick a picture, ${nm()}!`);
+  }
 }
 $('pzPicBtn').onclick = () => { sfx('tab'); pzShowPicker(); };
 $('pzPickClose').onclick = () => { $('pzPick').hidden = true; };
@@ -1587,7 +1597,8 @@ addEventListener('resize', () => {
     pz.pieces.filter(p => p.placed).forEach(pzPos); pzScatter();
   }, 150);
 });
-$('pzpic').innerHTML = `<img src="${picUrl(PZ_PICS[0])}" alt="" draggable="false" style="width:125%;height:100%;object-fit:cover;margin-left:-12.5%;display:block">`;
+const pzThumb = () => $('pzpic').innerHTML = `<img src="${picUrl(PZ_PICS[0])}" alt="" draggable="false" style="width:125%;height:100%;object-fit:cover;margin-left:-12.5%;display:block">`;
+pzThumb();
 $('tttpic').innerHTML = [1, 0, 2, 0, 1, 2, 2, 0, 1].map(p => `<span>${p ? `<span class="piece p${p}"></span>` : ''}</span>`).join('');
 
 // ---------- Noughts and crosses against your doll ----------
