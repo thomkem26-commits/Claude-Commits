@@ -213,9 +213,9 @@
   #puz { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; overflow: hidden;
     background: linear-gradient(#bff0ff, #7fd3f3); }
   #puz[hidden] { display: none; }
+  .appVer { margin-top: 12px; font-size: 12px; color: #b9a3c9; }
   #pzPick { position: absolute; inset: 0; z-index: 30; display: flex; padding: 16px; background: #bff0ffee; overflow-y: auto; }
   #pzPick[hidden] { display: none; }
-  .closeX { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: none; border-radius: 50%; background: #ff5fa2; color: #fff; font-size: 20px; cursor: pointer; box-shadow: 0 3px 0 #c2347a; }
   .pzPickCard { margin: auto; width: min(760px, 100%); background: #fff; border-radius: 32px; padding: 22px 18px; text-align: center;
     box-shadow: 0 10px 0 #5fb8e0, 0 18px 40px #0003; }
   .pzPickCard h2 { margin: 0 0 16px; font-size: clamp(24px, 5vw, 34px); color: #2f6fb0; }
@@ -358,6 +358,7 @@
       <button class="pickBtn" id="pickTtt"><span class="pickPic tttpic" id="tttpic"></span>Noughts &amp; crosses</button>
       <button class="pickBtn" id="pickPz"><span class="pickPic pzpic" id="pzpic"></span>Puzzles</button>
     </div>
+    <div class="appVer" id="appVer"></div>
   </div>
 </div>
 <div id="puz" hidden>
@@ -1908,6 +1909,27 @@ $('mempic').innerHTML = `<span style="background:linear-gradient(135deg,#ff7fbf,
   `<span style="background:${PRINCESSES[2].card}">${princessSvg(2)}</span>`;
 setTitle();
 if (playerName) showBack(); else showAsk();
+
+// ---------- Keep the game up to date ----------
+// Browsers (especially on phones) can keep showing an old saved copy of the page.
+// When the game opens or comes back on screen, check for a newer version and reload once if there is one.
+const APP_VERSION = '2026-12-18c';
+$('appVer').textContent = 'version ' + APP_VERSION;
+async function checkForUpdate() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const m = (await r.text()).match(/const APP_VERSION = '([^']+)'/);
+    if (!m || m[1] === APP_VERSION) return;
+    if (sessionStorage.getItem('sparkle-reloaded-for') === m[1]) return; // only try once per version
+    sessionStorage.setItem('sparkle-reloaded-for', m[1]);
+    location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]));
+  } catch {}
+}
+checkForUpdate();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); });
 </script>
 </body>
 </html>
