@@ -1538,16 +1538,21 @@ function pzDrop(p) {
   area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   area.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 }
+// Hide the pieces completely while the chooser is open (iPhone Safari can paint moving pieces over it).
+function pzPickShow(on) {
+  $('pzPick').hidden = !on;
+  $('pzArea').style.visibility = on ? 'hidden' : '';
+}
 function pzShowPicker() {
   $('pzPickRow').innerHTML = PZ_PICS.map(x =>
     `<button class="pzPickBtn${x.id === pz.pic ? ' on' : ''}" data-id="${x.id}"><img src="${picUrl(x)}" alt="" draggable="false">${x.name}</button>`).join('');
   $('pzPickRow').querySelectorAll('.pzPickBtn').forEach(b => b.onclick = () => pzChoose(b.dataset.id));
-  $('pzPick').hidden = false;
+  pzPickShow(true);
 }
 async function pzChoose(id) {
   pz.pic = id;
   try { localStorage.setItem('sparkle-pz-pic', id); } catch {}
-  $('pzPick').hidden = true;
+  pzPickShow(false);
   sfx('pick');
   await pzLoadPic();
   pzNew();
@@ -1558,6 +1563,7 @@ async function openPz() {
   $('picker').hidden = true;
   $('puz').hidden = false;
   pz.open = true;
+  pzPickShow(false);
   // A new doll look since the last puzzle? Then the puzzle becomes her doll.
   const look = JSON.stringify(state);
   let last = null; try { last = localStorage.getItem('sparkle-pz-look'); } catch {}
@@ -1574,8 +1580,8 @@ async function openPz() {
   }
 }
 $('pzPicBtn').onclick = () => { sfx('tab'); pzShowPicker(); };
-$('pzPickClose').onclick = () => { $('pzPick').hidden = true; };
-$('pzPick').onclick = e => { if (e.target.id === 'pzPick') $('pzPick').hidden = true; };
+$('pzPickClose').onclick = () => { pzPickShow(false); };
+$('pzPick').onclick = e => { if (e.target.id === 'pzPick') pzPickShow(false); };
 $('pzHome').onclick = () => {
   pz.open = false; pz.drag = null;
   try { speechSynthesis.cancel(); } catch {}
