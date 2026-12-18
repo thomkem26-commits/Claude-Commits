@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ff5fa8">
 <meta name="apple-mobile-web-app-title" content="Sparkle Style">
-<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a menu of games: four-in-a-row (Connect 4 style) against the doll you dressed, a memory card matching game with original princess characters, noughts and crosses (tic-tac-toe), all played against the doll, or a 20-piece mermaid jigsaw puzzle. Bright pink and purple, little reading needed.">
+<meta name="claude:search" content="A dress-up doll game for young children. Tap big picture buttons to choose a dress, hairstyle, shoes, accessories, skin tone and background scene, with sparkles and chime sounds. A Surprise button picks a random outfit and a Show Time button makes the doll twirl with confetti. It greets the player by name, and the 🎮 button opens a menu of games: four-in-a-row (Connect 4 style) against the doll you dressed, a memory card matching game with original princess characters, noughts and crosses (tic-tac-toe), all played against the doll, or a 20-piece jigsaw puzzle (mermaid, unicorn, castle, or your own doll). Bright pink and purple, little reading needed.">
 <style>
 /* VOICE: playful, sparkly, made for a 5-year-old — no reading needed
    IDEA: a toy dress-up studio / doll wardrobe
@@ -213,6 +213,17 @@
   #puz { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; overflow: hidden;
     background: linear-gradient(#bff0ff, #7fd3f3); }
   #puz[hidden] { display: none; }
+  #pzPick { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: #bff0ffee; overflow-y: auto; }
+  #pzPick[hidden] { display: none; }
+  .closeX { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: none; border-radius: 50%; background: #ff5fa2; color: #fff; font-size: 20px; cursor: pointer; box-shadow: 0 3px 0 #c2347a; }
+  .pzPickCard { width: min(760px, 100%); background: #fff; border-radius: 32px; padding: 22px 18px; text-align: center;
+    box-shadow: 0 10px 0 #5fb8e0, 0 18px 40px #0003; }
+  .pzPickCard h2 { margin: 0 0 16px; font-size: clamp(24px, 5vw, 34px); color: #2f6fb0; }
+  .pzPickRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .pzPickBtn { font: inherit; font-size: clamp(17px, 3.4vw, 22px); font-weight: bold; color: #2f6fb0; cursor: pointer;
+    background: #eef9ff; border: 4px solid #cdeeff; border-radius: 22px; padding: 10px; display: grid; gap: 8px; }
+  .pzPickBtn.on { border-color: #2e9fd8; background: #dff4ff; }
+  .pzPickBtn img { width: 100%; aspect-ratio: 5 / 4; border-radius: 14px; display: block; }
   .pzArea { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .pzTray { position: absolute; border-radius: 24px; background: #ffffff40; border: 3px dashed #ffffffcc; }
@@ -343,7 +354,7 @@
       <button class="pickBtn" id="pickC4"><span class="pickPic c4pic" id="c4pic"></span>Four in a row</button>
       <button class="pickBtn" id="pickMem"><span class="pickPic mempic" id="mempic"></span>Memory cards</button>
       <button class="pickBtn" id="pickTtt"><span class="pickPic tttpic" id="tttpic"></span>Noughts &amp; crosses</button>
-      <button class="pickBtn" id="pickPz"><span class="pickPic pzpic" id="pzpic"></span>Mermaid puzzle</button>
+      <button class="pickBtn" id="pickPz"><span class="pickPic pzpic" id="pzpic"></span>Puzzles</button>
     </div>
   </div>
 </div>
@@ -355,9 +366,17 @@
       <button class="c4btn zlvl" data-l="0" aria-label="Easy, with picture guide">🐣</button>
       <button class="c4btn zlvl" data-l="1" aria-label="Harder, no picture guide">🦄</button>
     </div>
+    <button class="c4btn" id="pzPicBtn" aria-label="Choose a picture">🖼️</button>
     <button class="c4btn" id="pzNew" aria-label="New puzzle">🔄</button>
   </div>
   <div class="pzArea" id="pzArea"></div>
+  <div id="pzPick" hidden>
+    <div class="pzPickCard" style="position:relative">
+      <button class="closeX" id="pzPickClose" aria-label="Close">✖</button>
+      <h2>Pick a picture! 🖼️</h2>
+      <div class="pzPickRow" id="pzPickRow"></div>
+    </div>
+  </div>
 </div>
 <div id="ttt" hidden>
   <div class="c4top">
@@ -1244,18 +1263,90 @@ const pz = { level: 0, pieces: [], H: [], V: [], S: 60, bx: 0, by: 0, tray: null
 try { if (localStorage.getItem('sparkle-pz-level') === '1') pz.level = 1; } catch {}
 
 // The mermaid picture is turned into a plain image once; every piece is cut from it.
-const PZ_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400" width="1000" height="800"><defs>' +
-  '<linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ae6ff"/><stop offset="1" stop-color="#1f74c9"/></linearGradient>' +
-  '<linearGradient id="tailGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ec4b6"/><stop offset="1" stop-color="#8e5cf7"/></linearGradient>' +
-  '</defs>' + mermaidArt() + '</svg>';
-const PZ_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PZ_SVG);
-let pzImg = null;
-const pzImgReady = new Promise(res => {
-  const im = new Image();
-  im.onload = () => { pzImg = im; res(im); };
-  im.onerror = () => res(null);
-  im.src = PZ_URL;
-});
+// Puzzle pictures, all drawn in the game's own style. "My doll" is redrawn from her latest doll.
+function cloud(x, y, k = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${k})" fill="#fff">` +
+    `<ellipse cx="0" cy="0" rx="34" ry="18"/><ellipse cx="-24" cy="6" rx="22" ry="14"/><ellipse cx="26" cy="6" rx="24" ry="14"/><ellipse cx="4" cy="-12" rx="20" ry="16"/></g>`;
+}
+function flower(x, y, col, k = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${k})">` +
+    [0, 72, 144, 216, 288].map(a => `<circle cx="${(8 * Math.cos(a * Math.PI / 180)).toFixed(1)}" cy="${(8 * Math.sin(a * Math.PI / 180)).toFixed(1)}" r="7" fill="${col}"/>`).join('') +
+    `<circle r="5" fill="#ffd33d"/></g>`;
+}
+function sparkles(pts) {
+  return pts.map(([x, y, r, c]) => `<path d="${star(x, y, r)}" fill="${c || '#fff'}" opacity=".9"/>`).join('');
+}
+function unicornArt() {
+  const rb = ['#ff6b6b', '#ffa94d', '#ffd23f', '#59d6a4', '#5ec8f2', '#a66cff'];
+  let o = `<defs><linearGradient id="uSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#ffe6f4"/></linearGradient></defs>`;
+  o += `<rect width="500" height="400" fill="url(#uSky)"/>`;
+  o += rb.map((c, i) => `<path d="M${40 + i * 12},330 A${210 - i * 12},${210 - i * 12} 0 0 1 ${460 - i * 12},330" stroke="${c}" stroke-width="12" fill="none"/>`).join('');
+  o += cloud(52, 322, 1.2) + cloud(448, 322, 1.2) + cloud(250, 60, .8);
+  o += `<path d="M0,300 Q120,270 250,295 T500,290 L500,400 L0,400 Z" fill="#8fdc7e"/><path d="M0,340 Q130,318 260,340 T500,336 L500,400 L0,400 Z" fill="#6cc95a"/>`;
+  o += [[40, 360, '#ff8fb8'], [90, 382, '#ffd23f'], [150, 352, '#a66cff'], [380, 372, '#ff8fb8'], [440, 350, '#5ec8f2'], [470, 388, '#ffd23f'], [320, 392, '#ff6b6b']]
+    .map(([x, y, c]) => flower(x, y, c)).join('');
+  o += sparkles([[100, 120, 8], [400, 110, 9], [180, 190, 6, '#ffd33d'], [330, 170, 7, '#ffd33d'], [60, 230, 6]]);
+  const u = PETS.findIndex(p => p.kind === 'unicorn');
+  o += `<g transform="translate(-431 -880) scale(2.6)">${drawPet(u)}</g>`;
+  return o;
+}
+function castleArt() {
+  let o = `<defs><linearGradient id="cSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc8e4"/><stop offset="1" stop-color="#fff0f8"/></linearGradient></defs>`;
+  o += `<rect width="500" height="400" fill="url(#cSky)"/>`;
+  o += `<circle cx="430" cy="62" r="34" fill="#ffd33d"/><circle cx="430" cy="62" r="46" fill="#ffd33d" opacity=".25"/>`;
+  o += cloud(80, 70) + cloud(300, 40, .8);
+  o += `<path d="M0,330 Q120,290 250,310 T500,300 L500,400 L0,400 Z" fill="#8fdc7e"/>`;
+  const tower = (x, y, w, h, roof) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ff9fcb" stroke="#e0559b" stroke-width="3"/>` +
+    `<path d="M${x - 10},${y} L${x + w / 2},${y - roof} L${x + w + 10},${y} Z" fill="#a66cff" stroke="#7c3fd6" stroke-width="3" stroke-linejoin="round"/>` +
+    `<path d="M${x + w / 2},${y - roof} l0,-26" stroke="#7c3fd6" stroke-width="3"/>` +
+    `<path d="M${x + w / 2},${y - roof - 26} l22,7 l-22,7 Z" fill="#ffd33d"/>` +
+    `<path d="M${x + w / 2 - 11},${y + 40} v-10 a11,11 0 0 1 22,0 v10 Z" fill="#7fd8ff" stroke="#e0559b" stroke-width="2.5"/>`;
+  o += `<rect x="150" y="180" width="200" height="150" fill="#ffb3d6" stroke="#e0559b" stroke-width="3"/>`;
+  o += [...Array(10).keys()].map(i => `<rect x="${152 + i * 20}" y="166" width="12" height="16" fill="#ffb3d6" stroke="#e0559b" stroke-width="2.5"/>`).join('');
+  o += tower(105, 140, 60, 190, 70) + tower(335, 140, 60, 190, 70) + tower(215, 100, 70, 90, 74);
+  o += `<path d="M222,330 v-50 a28,28 0 0 1 56,0 v50 Z" fill="#a0603a" stroke="#6e3e22" stroke-width="3"/><circle cx="268" cy="306" r="4" fill="#ffd33d"/>`;
+  o += [[185, 220], [315, 220]].map(([x, y]) => `<path d="M${x - 14},${y + 30} v-18 a14,14 0 0 1 28,0 v18 Z" fill="#7fd8ff" stroke="#e0559b" stroke-width="2.5"/><path d="${heart(x, y + 18, 5)}" fill="#ff3c96"/>`).join('');
+  o += `<path d="M222,330 L278,330 L330,400 L170,400 Z" fill="#f3d9a4"/>`;
+  o += [[40, 350, '#ff8fb8'], [80, 372, '#ffd23f'], [420, 352, '#a66cff'], [460, 380, '#ff8fb8'], [130, 388, '#5ec8f2'], [370, 390, '#ffd23f']]
+    .map(([x, y, c]) => flower(x, y, c)).join('');
+  o += [[60, 160], [440, 170], [250, 18]].map(([x, y]) => `<path d="${heart(x, y, 8)}" fill="#ff5fa8" opacity=".85"/>`).join('');
+  return o;
+}
+function myDollArt() {
+  let o = `<defs><linearGradient id="dSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc8e4"/><stop offset="1" stop-color="#fff0f8"/></linearGradient></defs>`;
+  o += `<rect width="500" height="400" fill="url(#dSky)"/>`;
+  o += `<path d="M0,320 Q250,295 500,320 L500,400 L0,400 Z" fill="#ff9ccc"/>`;
+  o += `<ellipse cx="270" cy="380" rx="140" ry="14" fill="#e0559b" opacity=".25"/>`;
+  o += sparkles([[60, 70, 12, '#ffd33d'], [440, 60, 10, '#ffd33d'], [90, 230, 9], [420, 220, 11], [40, 150, 7], [470, 140, 8]]);
+  o += [[110, 120], [390, 130], [70, 300], [450, 290]].map(([x, y]) => `<path d="${heart(x, y, 10)}" fill="#ff5fa8" opacity=".8"/>`).join('');
+  o += `<g transform="translate(150 16) scale(.72)">${drawDoll(state)}</g>`;
+  return o;
+}
+const PZ_PICS = [
+  { id: 'mermaid', name: 'Mermaid', done: 'What a beautiful mermaid!', art: () =>
+    '<defs><linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ae6ff"/><stop offset="1" stop-color="#1f74c9"/></linearGradient>' +
+    '<linearGradient id="tailGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ec4b6"/><stop offset="1" stop-color="#8e5cf7"/></linearGradient></defs>' + mermaidArt() },
+  { id: 'unicorn', name: 'Unicorn', done: 'What a magical unicorn!', art: unicornArt },
+  { id: 'castle', name: 'Castle', done: 'What a sparkly castle!', art: castleArt },
+  { id: 'doll', name: 'My doll', done: "It's your doll! Hooray!", art: myDollArt },
+];
+const picUrl = pic => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400" width="1000" height="800">' + pic.art() + '</svg>');
+let PZ_URL = '', pzImg = null;
+pz.pic = 'mermaid';
+try { const sv = localStorage.getItem('sparkle-pz-pic'); if (PZ_PICS.some(x => x.id === sv)) pz.pic = sv; } catch {}
+const pzPicInfo = () => PZ_PICS.find(x => x.id === pz.pic) || PZ_PICS[0];
+// Turn the chosen picture into an image (the doll picture is redrawn every time, so it is always her latest doll)
+function pzLoadPic() {
+  PZ_URL = picUrl(pzPicInfo());
+  return new Promise(res => {
+    const im = new Image();
+    im.onload = () => { pzImg = im; res(im); };
+    im.onerror = () => { pzImg = null; res(null); };
+    im.src = PZ_URL;
+  });
+}
 const hitCtx = document.createElement('canvas').getContext('2d');
 
 const rnd = () => Math.random() < .5 ? -1 : 1;
@@ -1430,8 +1521,8 @@ function pzDrop(p) {
   if (pz.placed === total) {
     $('pzArea').classList.add('complete');
     pz.pieces.forEach(pzPaint);
-    const text = `You did it, ${nm()}! What a beautiful mermaid!`;
-    pzToast(`🧜‍♀️ ${text} 🎉`); say(text);
+    const text = `You did it, ${nm()}! ${pzPicInfo().done}`;
+    pzToast(`🧩 ${text} 🎉`); say(text);
     confetti($('puz')); setTimeout(() => sfx('show'), 300);
   } else if (pz.placed === 10) { pzToast('Halfway there! 💖'); say('Halfway there!'); }
   else if (pz.placed === 15) { pzToast('Only 5 more! ⭐'); say('Only five more!'); }
@@ -1447,21 +1538,40 @@ function pzDrop(p) {
   area.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
   area.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 }
+function pzShowPicker() {
+  $('pzPickRow').innerHTML = PZ_PICS.map(x =>
+    `<button class="pzPickBtn${x.id === pz.pic ? ' on' : ''}" data-id="${x.id}"><img src="${picUrl(x)}" alt="" draggable="false">${x.name}</button>`).join('');
+  $('pzPickRow').querySelectorAll('.pzPickBtn').forEach(b => b.onclick = () => pzChoose(b.dataset.id));
+  $('pzPick').hidden = false;
+}
+async function pzChoose(id) {
+  pz.pic = id;
+  try { localStorage.setItem('sparkle-pz-pic', id); } catch {}
+  $('pzPick').hidden = true;
+  sfx('pick');
+  await pzLoadPic();
+  pzNew();
+  const first = `Let's make the ${pzPicInfo().name.toLowerCase()} picture, ${nm()}! Drag the pieces onto the board!`;
+  pzToast('🧩 Drag the pieces onto the board!'); say(first);
+}
 async function openPz() {
   $('picker').hidden = true;
   $('puz').hidden = false;
   pz.open = true;
-  await pzImgReady;
+  await pzLoadPic();
   pzNew();
-  const first = `Let's make a mermaid picture, ${nm()}! Drag the pieces onto the board!`;
-  pzToast('🧜‍♀️ Drag the pieces onto the board!'); say(first);
+  pzShowPicker();
+  say(`Pick a picture, ${nm()}!`);
 }
+$('pzPicBtn').onclick = () => { sfx('tab'); pzShowPicker(); };
+$('pzPickClose').onclick = () => { $('pzPick').hidden = true; };
+$('pzPick').onclick = e => { if (e.target.id === 'pzPick') $('pzPick').hidden = true; };
 $('pzHome').onclick = () => {
   pz.open = false; pz.drag = null;
   try { speechSynthesis.cancel(); } catch {}
   $('puz').hidden = true;
 };
-$('pzNew').onclick = () => { sfx('tab'); pzNew(); };
+$('pzNew').onclick = async () => { sfx('tab'); await pzLoadPic(); pzNew(); };
 document.querySelectorAll('.zlvl').forEach(b => b.onclick = () => {
   pz.level = +b.dataset.l;
   try { localStorage.setItem('sparkle-pz-level', String(pz.level)); } catch {}
@@ -1477,7 +1587,7 @@ addEventListener('resize', () => {
     pz.pieces.filter(p => p.placed).forEach(pzPos); pzScatter();
   }, 150);
 });
-$('pzpic').innerHTML = `<img src="${PZ_URL}" alt="" draggable="false" style="width:125%;height:100%;object-fit:cover;margin-left:-12.5%;display:block">`;
+$('pzpic').innerHTML = `<img src="${picUrl(PZ_PICS[0])}" alt="" draggable="false" style="width:125%;height:100%;object-fit:cover;margin-left:-12.5%;display:block">`;
 $('tttpic').innerHTML = [1, 0, 2, 0, 1, 2, 2, 0, 1].map(p => `<span>${p ? `<span class="piece p${p}"></span>` : ''}</span>`).join('');
 
 // ---------- Noughts and crosses against your doll ----------
